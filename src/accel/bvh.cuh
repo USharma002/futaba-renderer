@@ -1,426 +1,213 @@
 #pragma once
 
-#include <cuda_runtime.h>
 #include <vector>
-#include <algorithm>
-#include <numeric>
 
-#include "types.cuh"
-#include "ray.cuh"
+#include "common.cuh"
+#include "aabb.cuh"
 #include "triangle.cuh"
-#include "surface_interaction.cuh"
-
-#include <optix.h>
-
-// Switch to toggle between OptiX hardware BVH and custom software BVH.
-// Set to 0 to force the entire renderer to use the software BVH, ensuring 
-// the path tracer and heatmap are evaluating the exact same AABBs.
-#define FUTABA_USE_OPTIX 1
 
 namespace futaba {
 
-struct BVH;
-void buildOptixBVH(BVH& bvh, const Triangle* hostTriangles, uint32_t triangleCount);
-void clearOptixBVH(BVH& bvh);
+// Leaf: triCount triangles from indices[firstTriIndex].
+// Inner node: triCount = 0, children at leftNode and leftNode + 1.
+struct BVHNode{
+    AABB aabb;
+    uint32_t leftNode, firstTriIndex, triCount;
 
-template <typename T>
-HD void packPointer(T* ptr, unsigned int& i0, unsigned int& i1) {
-    unsigned long long packed = reinterpret_cast<unsigned long long>(ptr);
-    i0 = static_cast<unsigned int>(packed & 0x00000000ffffffffULL);
-    i1 = static_cast<unsigned int>(packed >> 32);
-}
-
-template <typename T>
-HD T* unpackPointer(unsigned int i0, unsigned int i1) {
-    unsigned long long packed = (static_cast<unsigned long long>(i1) << 32) | static_cast<unsigned long long>(i0);
-    return reinterpret_cast<T*>(packed);
-}
-
-struct AABB {
-    Point3f minP;
-    Point3f maxP;
-
-    HD AABB()
-        : minP(1e30f),
-          maxP(-1e30f) {}
-
-    HD void expand(const Point3f& p) {
-        minP.x = minP.x < p.x ? minP.x : p.x;
-        minP.y = minP.y < p.y ? minP.y : p.y;
-        minP.z = minP.z < p.z ? minP.z : p.z;
-        maxP.x = maxP.x > p.x ? maxP.x : p.x;
-        maxP.y = maxP.y > p.y ? maxP.y : p.y;
-        maxP.z = maxP.z > p.z ? maxP.z : p.z;
-    }
-
-    HD void expand(const AABB& b) {
-        expand(b.minP);
-        expand(b.maxP);
-    }
-
-    HD Vector3f extent() const {
-        return maxP - minP;
-    }
-
-    HD Point3f centroid() const {
-        return Point3f(0.5f * (minP.x + maxP.x),
-                       0.5f * (minP.y + maxP.y),
-                       0.5f * (minP.z + maxP.z));
-    }
-
-    // Your exact, safe intersection logic. Safely swallows NaNs.
-    HD bool intersect(const Ray& ray, float tMin, float tMax) const {
-        float tx1 = (minP.x - ray.o.x) * ray.dRcp.x;
-        float tx2 = (maxP.x - ray.o.x) * ray.dRcp.x;
-        float tNear = tx1 < tx2 ? tx1 : tx2;
-        float tFar = tx1 > tx2 ? tx1 : tx2;
-        tMin = tNear > tMin ? tNear : tMin;
-        tMax = tFar < tMax ? tFar : tMax;
-
-        float ty1 = (minP.y - ray.o.y) * ray.dRcp.y;
-        float ty2 = (maxP.y - ray.o.y) * ray.dRcp.y;
-        tNear = ty1 < ty2 ? ty1 : ty2;
-        tFar = ty1 > ty2 ? ty1 : ty2;
-        tMin = tNear > tMin ? tNear : tMin;
-        tMax = tFar < tMax ? tFar : tMax;
-
-        float tz1 = (minP.z - ray.o.z) * ray.dRcp.z;
-        float tz2 = (maxP.z - ray.o.z) * ray.dRcp.z;
-        tNear = tz1 < tz2 ? tz1 : tz2;
-        tFar = tz1 > tz2 ? tz1 : tz2;
-        tMin = tNear > tMin ? tNear : tMin;
-        tMax = tFar < tMax ? tFar : tMax;
-
-        return tMax >= tMin;
-    }
-
-    HD bool intersectDist(const Ray& ray, float tMin, float tMax, float& dist) const {
-        float tx1 = (minP.x - ray.o.x) * ray.dRcp.x;
-        float tx2 = (maxP.x - ray.o.x) * ray.dRcp.x;
-        float tNear = tx1 < tx2 ? tx1 : tx2;
-        float tFar = tx1 > tx2 ? tx1 : tx2;
-        tMin = tNear > tMin ? tNear : tMin;
-        tMax = tFar < tMax ? tFar : tMax;
-
-        float ty1 = (minP.y - ray.o.y) * ray.dRcp.y;
-        float ty2 = (maxP.y - ray.o.y) * ray.dRcp.y;
-        tNear = ty1 < ty2 ? ty1 : ty2;
-        tFar = ty1 > ty2 ? ty1 : ty2;
-        tMin = tNear > tMin ? tNear : tMin;
-        tMax = tFar < tMax ? tFar : tMax;
-
-        float tz1 = (minP.z - ray.o.z) * ray.dRcp.z;
-        float tz2 = (maxP.z - ray.o.z) * ray.dRcp.z;
-        tNear = tz1 < tz2 ? tz1 : tz2;
-        tFar = tz1 > tz2 ? tz1 : tz2;
-        tMin = tNear > tMin ? tNear : tMin;
-        tMax = tFar < tMax ? tFar : tMax;
-
-        if (tMax >= tMin) {
-            dist = tMin;
-            return true;
-        }
-        return false;
+    HD bool isLeaf(){
+        return triCount > 0;
     }
 };
 
-struct alignas(32) BVHNode {
-    AABB bounds;
-    int leftFirst = -1;
-    int triCount = 0;
-
-    HD bool isLeaf() const { return triCount > 0; }
-};
-
+// Binned SAH BVH, built on the CPU. Triangles stay in place; indices is reordered instead.
 struct BVH {
-    BVHNode* nodes = nullptr;
-    uint32_t nodeCount = 0;
+    BVHNode*  nodes      = nullptr;   // nodes[0] is the root
+    uint32_t* indices    = nullptr;   // triangle ids, grouped by leaf
+    uint32_t  nodeCount  = 0;
 
-    int* triIndices = nullptr;
-    uint32_t triIndexCount = 0;
-
-    OptixTraversableHandle traversable = 0;
-    CUdeviceptr accelBuffer = 0;
-
-    static AABB triangleBounds(const Triangle& t) {
-        AABB b;
-        b.expand(t.p0);
-        b.expand(t.p1);
-        b.expand(t.p2);
-        return b;
+    void buildBVH(const Triangle* tris, uint32_t count) {
+        std::vector<AABB> boxes(count);
+        std::vector<Point3f> centroids(count);
+        for (uint32_t i = 0; i < count; ++i) {
+            boxes[i].expand(tris[i].p0);
+            boxes[i].expand(tris[i].p1);
+            boxes[i].expand(tris[i].p2);
+            centroids[i] = tris[i].centroid();
+        }
+        build(boxes.data(), centroids.data(), count);
     }
 
-    static Point3f triangleCentroid(const Triangle& t) {
-        return Point3f((t.p0.x + t.p1.x + t.p2.x) / 3.0f,
-                       (t.p0.y + t.p1.y + t.p2.y) / 3.0f,
-                       (t.p0.z + t.p1.z + t.p2.z) / 3.0f);
+    // Any primitives given as boxes and centroids (also the TLAS). At most 2n - 1 nodes.
+    void build(const AABB* boxes, const Point3f* centroids, uint32_t triCount){
+        nodes = new BVHNode[2*triCount];
+        nodes[0].firstTriIndex = 0;
+        nodes[0].triCount      = triCount;
+        nodeCount++;
+
+        indices = new uint32_t[triCount];
+        for(int i=0; i<triCount; i++) indices[i] = i;
+
+        subDivide(nodes[0], boxes, centroids, triCount);
     }
 
-    void clear() {
-        if (nodes != nullptr) {
-            cudaFree(nodes);
-            nodes = nullptr;
-        }
-        nodeCount = 0;
-
-        if (triIndices != nullptr) {
-            cudaFree(triIndices);
-            triIndices = nullptr;
-        }
-        triIndexCount = 0;
-
-        clearOptixBVH(*this);
+    static float surfaceArea(const AABB& box) {
+        Vector3f e = box.max - box.min;
+        return 2.f * (e.x * e.y + e.y * e.z + e.z * e.x);
     }
 
-    void build(const Triangle* hostTriangles, uint32_t triangleCount) {
-        clear();
-        triIndexCount = triangleCount;
-        if (triangleCount == 0) {
-            return;
+    // Cheapest split over BINS centroid bins per axis, or infinity if none.
+    //     cost = N_left * area(left) + N_right * area(right)
+    float findBestSplit(const BVHNode& node, const AABB* boxes, const Point3f* centroids, int& bestAxis, float& bestPos) const {
+        constexpr int BINS = 12;
+        const uint32_t first = node.firstTriIndex, last = node.firstTriIndex + node.triCount;
+        float bestCost = infinity();
+
+        for (int axis = 0; axis < 3; axis++) {
+            // Centroid range along this axis
+            float cmin = infinity(), cmax = -infinity();
+            for (uint32_t i = first; i < last; i++) {
+                float c = centroids[indices[i]][axis];
+                cmin = fminf(cmin, c);
+                cmax = fmaxf(cmax, c);
+            }
+            if (cmin == cmax) continue;
+
+            // Count and bound the triangles in each bin
+            AABB     binBox[BINS];
+            uint32_t binCount[BINS] = {};
+            const float scale = BINS / (cmax - cmin);
+            for (uint32_t i = first; i < last; i++) {
+                const AABB& box = boxes[indices[i]];
+                int b = std::min(BINS - 1, (int)((centroids[indices[i]][axis] - cmin) * scale));
+                binCount[b]++;
+                binBox[b].expand(box.min);
+                binBox[b].expand(box.max);
+            }
+
+            // Count and area on each side of the plane after bin i
+            float    leftArea[BINS - 1], rightArea[BINS - 1];
+            uint32_t leftCount[BINS - 1], rightCount[BINS - 1];
+            AABB     leftBox, rightBox;
+            uint32_t leftSum = 0, rightSum = 0;
+            for (int i = 0; i < BINS - 1; i++) {
+                leftSum += binCount[i];
+                leftCount[i] = leftSum;
+                if (binCount[i]) {
+                    leftBox.expand(binBox[i].min);
+                    leftBox.expand(binBox[i].max);
+                }
+                leftArea[i] = surfaceArea(leftBox);
+
+                const int j = BINS - 1 - i;
+                rightSum += binCount[j];
+                rightCount[j - 1] = rightSum;
+                if (binCount[j]) {
+                    rightBox.expand(binBox[j].min);
+                    rightBox.expand(binBox[j].max);
+                }
+                rightArea[j - 1] = surfaceArea(rightBox);
+            }
+
+            for (int i = 0; i < BINS - 1; i++) {
+                if (leftCount[i] == 0 || rightCount[i] == 0) continue;
+                float cost = leftCount[i] * leftArea[i] + rightCount[i] * rightArea[i];
+                if (cost < bestCost) {
+                    bestCost = cost;
+                    bestAxis = axis;
+                    bestPos  = cmin + (i + 1) / scale;
+                }
+            }
         }
-
-        std::vector<int> hostIndices(triangleCount);
-        std::iota(hostIndices.begin(), hostIndices.end(), 0);
-
-        std::vector<BVHNode> hostNodes;
-        // Pre-allocate to prevent vector reallocations from breaking references
-        hostNodes.reserve(triangleCount * 2);
-        
-        // Push Root Node
-        hostNodes.push_back(BVHNode());
-
-        auto buildRecursive = [&](auto&& self, int nodeIndex, int start, int count) -> void {
-            AABB bounds;
-            AABB centroidBounds;
-            for (int i = start; i < start + count; ++i) {
-                const Triangle& tri = hostTriangles[hostIndices[i]];
-                bounds.expand(triangleBounds(tri));
-                centroidBounds.expand(triangleCentroid(tri));
-            }
-            
-            // Assigning by array index is perfectly memory safe
-            hostNodes[nodeIndex].bounds = bounds;
-
-            if (count <= 4) {
-                hostNodes[nodeIndex].leftFirst = start;
-                hostNodes[nodeIndex].triCount = count;
-                return;
-            }
-
-            auto ext = centroidBounds.extent();
-            int axis = 0;
-            if (ext.y > ext.x && ext.y >= ext.z) {
-                axis = 1;
-            } else if (ext.z > ext.x && ext.z > ext.y) {
-                axis = 2;
-            }
-
-            float splitPos = axis == 0 ? centroidBounds.centroid().x
-                           : axis == 1 ? centroidBounds.centroid().y
-                                       : centroidBounds.centroid().z;
-
-            auto midIt = std::partition(hostIndices.begin() + start,
-                                        hostIndices.begin() + start + count,
-                                        [&](int triIdx) {
-                                            Point3f c = triangleCentroid(hostTriangles[triIdx]);
-                                            float value = axis == 0 ? c.x : (axis == 1 ? c.y : c.z);
-                                            return value < splitPos;
-                                        });
-
-            int leftCount = (int)(midIt - (hostIndices.begin() + start));
-            
-            if (leftCount <= 0 || leftCount >= count) {
-                leftCount = count / 2;
-                std::nth_element(hostIndices.begin() + start,
-                                 hostIndices.begin() + start + leftCount,
-                                 hostIndices.begin() + start + count,[&](int a, int b) {
-                                     Point3f ca = triangleCentroid(hostTriangles[a]);
-                                     Point3f cb = triangleCentroid(hostTriangles[b]);
-                                     float va = axis == 0 ? ca.x : (axis == 1 ? ca.y : ca.z);
-                                     float vb = axis == 0 ? cb.x : (axis == 1 ? cb.y : cb.z);
-                                     return va < vb;
-                                 });
-            }
-
-            int rightCount = count - leftCount;
-
-            // GPU Optimization: Allocate children completely contiguously! 
-            // Because of this, Right Child index is ALWAYS (Left Child index + 1).
-            int leftChildIdx = (int)hostNodes.size();
-            hostNodes.push_back(BVHNode()); // Left Child
-            hostNodes.push_back(BVHNode()); // Right Child
-
-            hostNodes[nodeIndex].leftFirst = leftChildIdx;
-            hostNodes[nodeIndex].triCount = 0;
-
-            self(self, leftChildIdx, start, leftCount);
-            self(self, leftChildIdx + 1, start + leftCount, rightCount);
-        };
-
-        // Start recursive build from Root Node (index 0)
-        buildRecursive(buildRecursive, 0, 0, (int)triangleCount);
-
-        nodeCount = (uint32_t)hostNodes.size();
-
-        cudaMalloc(&nodes, nodeCount * sizeof(BVHNode));
-        cudaMemcpy(nodes, hostNodes.data(), nodeCount * sizeof(BVHNode), cudaMemcpyHostToDevice);
-
-        cudaMalloc(&triIndices, triIndexCount * sizeof(int));
-        cudaMemcpy(triIndices, hostIndices.data(), triIndexCount * sizeof(int), cudaMemcpyHostToDevice);
-
-        buildOptixBVH(*this, hostTriangles, triangleCount);
+        return bestCost;
     }
 
-    HD bool intersect(const Ray& ray,
-                      float tMin,
-                      float tMax,
-                      const Triangle* __restrict__ triangles, // __restrict__ uses fast L1 texture cache
-                      SurfaceIntersection& rec,
-                      bool use_vertex_normals) const {
-#if defined(FUTABA_OPTIX_DEVICE_PROGRAMS) && FUTABA_USE_OPTIX
-        if (traversable == 0) {
-            return false;
+    void subDivide(BVHNode &node, const AABB* boxes, const Point3f* centroids, uint32_t triCount){
+
+        // Bound the node's triangles
+        for(int i=node.firstTriIndex; i< node.firstTriIndex + node.triCount; i++){
+            node.aabb.expand(boxes[indices[i]].min);
+            node.aabb.expand(boxes[indices[i]].max);
         }
 
-        unsigned int packed0 = 0;
-        unsigned int packed1 = 0;
-        packPointer(&rec, packed0, packed1);
+        if(node.triCount <= 2) return;
 
-        optixTrace(traversable,
-                   make_float3(ray.o.x, ray.o.y, ray.o.z),
-                   make_float3(ray.d.x, ray.d.y, ray.d.z),
-                   tMin,
-                   tMax,
-                   0.0f,
-                   OptixVisibilityMask(255),
-                   OPTIX_RAY_FLAG_DISABLE_ANYHIT,
-                   0,
-                   1,
-                   0,
-                   packed0,
-                   packed1);
+        // Stay a leaf if splitting costs more than N * area(node)
+        int axis = 0;
+        float splitPos = 0.f;
+        float splitCost = findBestSplit(node, boxes, centroids, axis, splitPos);
+        if (splitCost >= node.triCount * surfaceArea(node.aabb)) return;
 
-        return rec.is_valid();
-#else
-        const BVHNode* __restrict__ bvhNodes = nodes;
-        const int* __restrict__ bvhTriIndices = triIndices;
+        // Move triangles left of the plane to the front
+        uint32_t left = node.firstTriIndex;
 
-        if (bvhNodes == nullptr || bvhTriIndices == nullptr || nodeCount == 0) {
-            return false;
+        uint32_t leftCount = 0;
+        for(int i=node.firstTriIndex; i< node.firstTriIndex + node.triCount; i++){
+            if(centroids[indices[i]][axis] < splitPos){
+                std::swap(indices[left], indices[i]);
+                left++;
+                leftCount++;
+            }
         }
+
+        if (leftCount == 0 || leftCount == node.triCount) return;
+
+        uint32_t leftNodeIndex = nodeCount++;
+        uint32_t rightNodeIndex = nodeCount++;
+
+        nodes[leftNodeIndex].firstTriIndex = node.firstTriIndex;
+        nodes[leftNodeIndex].triCount = leftCount;
+
+        nodes[rightNodeIndex].firstTriIndex = left;
+        nodes[rightNodeIndex].triCount = node.triCount - leftCount;
+
+        subDivide(nodes[leftNodeIndex], boxes, centroids, triCount);
+        subDivide(nodes[rightNodeIndex], boxes, centroids, triCount);
+
+        node.triCount = 0;
+        node.leftNode = leftNodeIndex;
+    }
+
+    // Closest hit, or false. `boxes` are the triangles; rec.prim_id is the hit triangle's index.
+    HD bool intersect(const Ray& ray, float tmin, float tmax, const Triangle* boxes, SurfaceInteraction& rec, bool use_vertex_normals, TraversalStats* stats = nullptr) const {
+        if (nodeCount == 0) return false;
+
+        uint32_t stack[64];
+        stack[0] = 0;
+        int stackCount = 1;
 
         bool hit = false;
-        float closest = tMax;
+        SurfaceInteraction candidate;
+        float closest = tmax;
 
-        int stack[64];
-        int stackSize = 0;
+        while(stackCount){
+            if(stats) stats->nodeVisits += 1;
 
-        float dummyDist;
-        if (!bvhNodes[0].bounds.intersectDist(ray, tMin, closest, dummyDist)) {
-            return false;
-        }
+            BVHNode node = nodes[stack[--stackCount]];
+            if(nodes[stack[stackCount]].aabb.intersect(ray, ray.mint, ray.maxt)){
+                if (nodes[stack[stackCount ]].isLeaf()){
 
-        stack[stackSize++] = 0;
+                    for(int i=node.firstTriIndex; i<node.firstTriIndex + node.triCount; i++){
+                        if(boxes[indices[i]].intersect(ray, tmin, closest, candidate, use_vertex_normals)){
+                            hit = true;
+                            rec = candidate;
+                            closest = rec.t;
+                            rec.prim_id = indices[i];
 
-        while (stackSize > 0) {
-            int nodeIdx = stack[--stackSize];
-            const BVHNode& node = bvhNodes[nodeIdx];
+                            if(stats) stats->triTests += 1;
 
-            if (node.isLeaf()) {
-                for (int i = 0; i < node.triCount; ++i) {
-                    int triIdx = bvhTriIndices[node.leftFirst + i];
-                    SurfaceIntersection tmp;
-                    if (triangles[triIdx].intersect(ray, tMin, closest, tmp, use_vertex_normals)) {
-                        hit = true;
-                        closest = tmp.t;
-                        rec = tmp;
+                        };
                     }
                 }
-            } else {
-                int leftIdx = node.leftFirst;
-                int rightIdx = leftIdx + 1;
-
-                float distLeft, distRight;
-                bool hitLeft = bvhNodes[leftIdx].bounds.intersectDist(ray, tMin, closest, distLeft);
-                bool hitRight = bvhNodes[rightIdx].bounds.intersectDist(ray, tMin, closest, distRight);
-
-                if (hitLeft && hitRight) {
-                    if (stackSize + 2 <= 64) {
-                        if (distLeft < distRight) {
-                            stack[stackSize++] = rightIdx;
-                            stack[stackSize++] = leftIdx;
-                        } else {
-                            stack[stackSize++] = leftIdx;
-                            stack[stackSize++] = rightIdx;
-                        }
-                    }
-                } else if (hitLeft) {
-                    if (stackSize + 1 <= 64) stack[stackSize++] = leftIdx;
-                } else if (hitRight) {
-                    if (stackSize + 1 <= 64) stack[stackSize++] = rightIdx;
+                else{
+                    stack[stackCount++] = node.leftNode;
+                    stack[stackCount++] = node.leftNode + 1;
                 }
             }
         }
 
         return hit;
-#endif
     }
 
-    HD int intersectAABBCount(const Ray& ray,
-                              float tMin,
-                              float tMax) const {
-        const BVHNode* __restrict__ bvhNodes = nodes;
-
-        if (bvhNodes == nullptr || nodeCount == 0) {
-            return 0;
-        }
-
-        int aabb_tests = 0;
-
-        int stack[64];
-        int stackSize = 0;
-
-        float dummyDist;
-        aabb_tests++;
-        if (!bvhNodes[0].bounds.intersectDist(ray, tMin, tMax, dummyDist)) {
-            return aabb_tests;
-        }
-
-        stack[stackSize++] = 0;
-
-        while (stackSize > 0) {
-            int nodeIdx = stack[--stackSize];
-            const BVHNode& node = bvhNodes[nodeIdx];
-
-            if (!node.isLeaf()) {
-                int leftIdx = node.leftFirst;
-                int rightIdx = leftIdx + 1;
-
-                float distLeft, distRight;
-                aabb_tests += 2;
-                bool hitLeft = bvhNodes[leftIdx].bounds.intersectDist(ray, tMin, tMax, distLeft);
-                bool hitRight = bvhNodes[rightIdx].bounds.intersectDist(ray, tMin, tMax, distRight);
-
-                if (hitLeft && hitRight) {
-                    if (stackSize + 2 <= 64) {
-                        if (distLeft < distRight) {
-                            stack[stackSize++] = rightIdx;
-                            stack[stackSize++] = leftIdx;
-                        } else {
-                            stack[stackSize++] = leftIdx;
-                            stack[stackSize++] = rightIdx;
-                        }
-                    }
-                } else if (hitLeft) {
-                    if (stackSize + 1 <= 64) stack[stackSize++] = leftIdx;
-                } else if (hitRight) {
-                    if (stackSize + 1 <= 64) stack[stackSize++] = rightIdx;
-                }
-            }
-        }
-
-        return aabb_tests;
-    }
 };
 
 } // namespace futaba

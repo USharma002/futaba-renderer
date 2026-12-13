@@ -1,268 +1,329 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
-#include <cstdio>
+#include <vector>
 #include <cuda_runtime.h>
-#include "triangle.cuh"
+#include "cuda_check.h"
+#include "bsdf.cuh"
+#include "distribution.cuh"
+#include "emitter.cuh"
 #include "material.cuh"
+#include "medium.cuh"
+#include "mesh.cuh"
+#include "instance.cuh"
+#include "optix_accel.cuh"
 #include "bvh.cuh"
+#include "texture.cuh"
+#include "triangle.cuh"
 
 namespace futaba {
 
-// ---------------------------------------------------------------------------
-// CUDA error-checking helper (host only).
-// ---------------------------------------------------------------------------
-#define CUDA_CHECK(call)                                                       \
-    do {                                                                       \
-        const cudaError_t _err = (call);                                       \
-        if (_err != cudaSuccess) {                                             \
-            fprintf(stderr, "CUDA error at %s:%d  %s\n",                       \
-                    __FILE__, __LINE__, cudaGetErrorString(_err));             \
-        }                                                                      \
-    } while (0)
-
-// ---------------------------------------------------------------------------
-// Emitter type constants (GPU-visible).
-// Values MUST match EmitterType enum in parser/scene_loader.h.
-// ---------------------------------------------------------------------------
-static constexpr uint32_t kEmitterTypeNone        = 0u;
-static constexpr uint32_t kEmitterTypeArea        = 1u;
-static constexpr uint32_t kEmitterTypePoint       = 2u;
-static constexpr uint32_t kEmitterTypeDirectional = 3u;
-
-// GPU-side mesh instance metadata (lightweight; fit for device transfer).
-struct MeshInstanceGPU {
-    uint32_t triangleStart;
-    uint32_t triangleCount;
-    int      emitterId; // index into Scene.emitters (-1 = not emissive)
-};
-
-struct EmitterGPU {
-    uint32_t  type;           // One of kEmitterType* constants above
-    uint32_t  flags;          // Bitfield - see EmitterFlags
-    Color3f   radiance;
-    Point3f   position;       // Point emitters
-    Vector3f  direction;      // Directional emitters
-    int       attachedMeshId; // -1 unless area emitter; CPU also tracks this
-};
-
-enum EmitterFlags : uint32_t {
-    EMITTER_FLAG_TWO_SIDED = 1u << 0,
-};
-
-// Minimal direction-sample record for NEE APIs.
-struct EmitterDirectionSample {
-    Point3f  p;          // Sampled position on / representing the emitter
-    Vector3f d;          // Normalised direction from shading point to emitter
-    float    dist;       // Distance to the sampled point (large value for directional)
-    float    pdf;        // Directional PDF at the shading point
-    bool     delta;      // True for delta emitters (point, directional)
-    int      emitterId;  // Index of the sampled emitter
-
-    HD EmitterDirectionSample()
-        : p(0.f), d(0.f), dist(0.f), pdf(0.f), delta(false), emitterId(-1) {}
-};
-
-// ---------------------------------------------------------------------------
-// Scene
-// ---------------------------------------------------------------------------
+// The scene on the GPU. The pointers are device memory: the struct is passed
+// to kernels by value, while set*() and clear() run on the CPU.
 struct Scene {
-    Triangle*       triangles    = nullptr;
-    uint32_t        triangleCount = 0;
 
-    Material*       materials    = nullptr;
-    uint32_t        materialCount = 0;
+    // Triangles in object space, grouped by mesh
+    Triangle*   triangles     = nullptr;
+    uint32_t    triangleCount = 0;
 
-    MeshInstanceGPU* meshes      = nullptr;
-    uint32_t        meshCount    = 0;
+    // Each mesh is a range (triangleStart, triangleCount) of triangles
+    Mesh*       meshes        = nullptr;
+    uint32_t    meshCount     = 0;
 
-    EmitterGPU*     emitters     = nullptr;
-    uint32_t        emitterCount = 0;
+    // Placed meshes, with their transforms to world space
+    MeshInstance* instances   = nullptr;
+    uint32_t    instanceCount = 0;
 
-    BVH             bvh;
-    bool            use_vertex_normals = false;
+    // One BLAS per mesh, in object space, all in one node array
+    BVHNode*    blasNodes     = nullptr;
+    uint32_t*   blasIndices   = nullptr;
+    uint32_t    blasNodeCount = 0;
 
-    // -----------------------------------------------------------------------
-    // Intersection
-    // -----------------------------------------------------------------------
-    HD bool intersect(const Ray& ray, float t_min, float t_max,
-                      SurfaceIntersection& rec) const
-    {
-        bool hit = false;
+    Material*   materials     = nullptr;
+    uint32_t    materialCount = 0;
 
-        if (bvh.nodeCount > 0) {
-            hit = bvh.intersect(ray, t_min, t_max, triangles, rec, use_vertex_normals);
-        } else {
-            float closest = t_max;
-            for (uint32_t i = 0; i < triangleCount; ++i) {
-                SurfaceIntersection tmp;
-                if (triangles[i].intersect(ray, t_min, closest, tmp, use_vertex_normals)) {
-                    hit     = true;
-                    closest = tmp.t;
-                    rec     = tmp;
-                }
+    Emitter*    emitters      = nullptr;
+    uint32_t    emitterCount  = 0;
+
+    Medium*     media         = nullptr;
+    uint32_t    mediumCount   = 0;
+    int         cameraMedium  = -1;
+
+    // Which light NEE picks, and which envmap pixel
+    DiscreteDistribution1D emitterDist;
+    DiscreteDistribution2D envmapDist;
+
+    // Index into emitters of the environment light (envmap or constant), or -1
+    int         environmentId = -1;
+
+    Texture*    textures      = nullptr;
+    uint32_t    textureCount  = 0;
+
+    uint32_t*   texels        = nullptr;
+
+    OptixAccel optix;
+    BVH tlas;
+
+    bool        use_vertex_normals = false;
+
+    // Closest hit within [t_min, t_max]. Defined in scene_trace.cuh, which only
+    // the OptiX programs include.
+    __device__ bool intersect(const Ray& ray, float t_min, float t_max, SurfaceInteraction& rec) const;
+
+    // True if anything blocks the ray before tmax (shadow rays)
+    __device__ bool occluded(const Ray& ray, float tmax) const;
+
+    // software BVH for the Heatmap (was initially used before OptiX)
+    __device__ bool intersectBVH(const Ray& ray, SurfaceInteraction& si, TraversalStats* stats = nullptr) const;
+    __device__ bool intersectInstance(uint32_t id, const Ray& worldRay, float& closest,
+                            SurfaceInteraction& objectHit, TraversalStats* stats) const;
+
+    HD const Material& material(const SurfaceInteraction& si) const {
+        return materials[si.material_id];
+    }
+
+    HD Color3f texture(int textureId, const Point2f& uv) const {
+        return evalTexture(textures[textureId], texels, uv);
+    }
+
+    // Diffuse reflectance (or tint) of the hit's material at si.uv
+    HD Color3f albedo(const SurfaceInteraction& si) const {
+        const Material& m = material(si);
+
+        // If there is a texture, return that, otherwise the stored albedo
+        return m.albedoTex >= 0 ? texture(m.albedoTex, si.uv) : m.albedo;
+    }
+
+    // Specular reflectance of the hit's material at si.uv
+    HD Color3f specular(const SurfaceInteraction& si) const {
+        const Material& m = material(si);
+
+        // If there is a texture, return that, otherwise the stored specular reflectance
+        return m.specularTex >= 0 ? texture(m.specularTex, si.uv) : m.specularReflectance;
+    }
+
+    // The BSDF at si: the hit's material with its textures looked up.
+    // BSDF types without a model yet are built as diffuse.
+    HD BSDF bsdf(const SurfaceInteraction& si) const {
+        const Material& m = material(si);
+        BSDF b;
+        b.frame = si.frame;
+
+        // If there is a normal map, its normal replaces the shading normal of si
+        if (m.normalTex >= 0) {
+            Color3f c = texture(m.normalTex, si.uv);                     // rgb in [0, 1]
+            Vector3f d = 2.f * c - 1.f;                                  // [-1, 1], in the surface's axes
+            Vector3f n = normalize(si.frame.to_world(d));                // s*x + t*y + n*z
+            b.frame = Frame(n, si.dpdu);                                 // new normal, s still along u
+        }
+
+        // If there is a bump map, the shading frame follows the bumped normal
+        if (m.bumpTex >= 0) {
+            // Height gradient by central differences, one texel apart
+            const Texture& t = textures[m.bumpTex];
+
+            // One texel as a step in uv, so the differences below sample neighbouring texels
+            const float du = t.width  > 0 ? 1.f / (t.width  * fabsf(t.uvScale.x)) : 1e-3f;
+            const float dv = t.height > 0 ? 1.f / (t.height * fabsf(t.uvScale.y)) : 1e-3f;
+
+            // Slope of the height map along u and along v
+            const float dhdu = (getLuminance(texture(m.bumpTex, Point2f(si.uv.x + du, si.uv.y))) -
+                                getLuminance(texture(m.bumpTex, Point2f(si.uv.x - du, si.uv.y)))) / (2.f * du);
+            const float dhdv = (getLuminance(texture(m.bumpTex, Point2f(si.uv.x, si.uv.y + dv))) -
+                                getLuminance(texture(m.bumpTex, Point2f(si.uv.x, si.uv.y - dv)))) / (2.f * dv);
+
+            // Tangents of the bumped surface p' = p + h n, in world space (the h dn/du term dropped)
+            const Vector3f n0   = si.frame.n;
+            const Vector3f dpdu = si.dpdu + n0 * (m.bumpScale * dhdu - dot(n0, si.dpdu));
+            const Vector3f dpdv = si.dpdv + n0 * (m.bumpScale * dhdv - dot(n0, si.dpdv));
+
+            // New normal: perpendicular to both tangents, on the same side as n0
+            Vector3f n = cross(dpdu, dpdv);
+            if (dot(n, n) > 0.f) {
+                n = normalize(n);
+                if (dot(n, n0) < 0.f) n = -n;
+                b.frame = Frame(n, dpdu);
             }
         }
 
-        if (hit && rec.material_id >= 0 && rec.material_id < (int)materialCount) {
-            const Material& mat = materials[rec.material_id];
-            rec.albedo   = mat.albedo;
-            rec.emission = mat.emission;
-            rec.ior      = mat.intIOR;
-            rec.mat_type = mat.type;
-        }
-
-        return hit;
+        b.type                = m.type;
+        b.twoSided            = m.twoSided;
+        b.material            = &m;
+        b.albedo              = albedo(si);
+        b.specularReflectance = specular(si);
+        return b;
     }
 
-    HD int intersectAABBCount(const Ray& ray, float t_min, float t_max) const {
-        if (bvh.nodeCount > 0)
-            return bvh.intersectAABBCount(ray, t_min, t_max);
-        return 0; // Un-accelerated scene has no AABB hierarchy.
+    // Index of the light attached to the hit instance, or -1
+    HD int emitterIdAt(const SurfaceInteraction& si) const {
+        if (si.shape_id < 0 || (uint32_t)si.shape_id >= instanceCount)
+            return -1;
+        const int id = instances[si.shape_id].emitterId;
+        if (id < 0 || (uint32_t)id >= emitterCount)
+            return -1;
+
+        return id;
     }
 
-    // -----------------------------------------------------------------------
-    // Emitter evaluation (device side)
-    // -----------------------------------------------------------------------
-
-    // Evaluate radiance of a specific emitter at a surface intersection.
-    HD Color3f emitter_eval(int emitterId, const SurfaceIntersection& si) const {
-        if (emitters == nullptr) return Color3f(0.f);
-        if (emitterId < 0 || (uint32_t)emitterId >= emitterCount) return Color3f(0.f);
-
-        const EmitterGPU& e = emitters[emitterId];
-
-        if (e.type == kEmitterTypeArea) {
-            const bool twoSided = (e.flags & EMITTER_FLAG_TWO_SIDED) != 0u;
-            if (!twoSided && !si.front_face)
-                return Color3f(0.f);
-            return e.radiance;
-        }
-
-        // Point / directional / env - return stored radiance as a placeholder
-        // until those emitter types are fully implemented.
-        (void)si;
-        return e.radiance;
+    HD EmitterContext emitterContext() const {
+        return EmitterContext{ triangles, meshes, instances, textures, texels, &envmapDist };
     }
 
-    // Resolve emitted radiance at an intersection by consulting the mesh's
-    // attached emitter. Falls back to the emission baked into the material
-    // if no emitter record is available.
-    HD Color3f eval_surface_emission(const SurfaceIntersection& si) const {
-        if (meshes == nullptr ||
-            si.shape_id < 0 ||
-            (uint32_t)si.shape_id >= meshCount)
-        {
-            return si.emission; // fallback: material-baked emission
-        }
-
-        const int meshEmitterId = meshes[si.shape_id].emitterId;
-        if (meshEmitterId < 0 || (uint32_t)meshEmitterId >= emitterCount)
-            return si.emission;
-
-        return emitter_eval(meshEmitterId, si);
+    // Radiance emitted by light id at the hit point si
+    HD Color3f evalLight(int id, const SurfaceInteraction& si) const {
+        return emitters[id].eval(si, emitterContext());
     }
 
-    // -----------------------------------------------------------------------
-    // NEE / direct-lighting API stubs (to be implemented).
-    // -----------------------------------------------------------------------
-    HD bool sample_emitter_direction(const SurfaceIntersection& /*si*/,
-                                     const Point2f&              /*sample*/,
-                                     EmitterDirectionSample&     ds,
-                                     Color3f&                    weight) const
-    {
-        ds     = EmitterDirectionSample();
-        weight = Color3f(0.f);
-        return false;
+    // Solid-angle pdf that sampleLight from ref picks the light point si
+    HD float pdfLight(int id, const Point3f& ref, const SurfaceInteraction& si) const {
+        // p(emitter) * p(y | emitter)
+        return emitterDist.pmf(id) * emitters[id].pdf(ref, si, emitterContext());
     }
 
-    HD float pdf_emitter_direction(const SurfaceIntersection&    /*si*/,
-                                   const EmitterDirectionSample& /*ds*/) const
-    {
-        return 0.f;
+    HD EmitterSample sampleLight(const Point3f& ref, float u1, const Point2f& u2) const {
+        if (emitterDist.count == 0) return EmitterSample{};
+
+        float pmf;
+        uint32_t emitterId = emitterDist.sample(u1, pmf);
+        if (pmf <= 0.f) return EmitterSample{};
+
+        EmitterSample ls = emitters[emitterId].sample(ref, u2, emitterContext());
+
+        // p(emitter) * p(y | emitter)
+        ls.pdf = pmf * ls.pdf;
+        return ls;
     }
 
-    HD Color3f eval_emitter_direction(const SurfaceIntersection&    /*si*/,
-                                      const EmitterDirectionSample& /*ds*/) const
-    {
-        return Color3f(0.f);
-    }
-
-    // -----------------------------------------------------------------------
-    // Host-side resource management
-    // -----------------------------------------------------------------------
-
-    void setTriangles(const Triangle* hostTriangles, uint32_t count) {
-        if (triangles != nullptr) {
-            CUDA_CHECK(cudaFree(triangles));
-            triangles = nullptr;
-        }
+    void setTriangles(const Triangle* data, uint32_t count) {
+        upload(triangles, data, count);
         triangleCount = count;
-        if (triangleCount == 0) return;
-
-        CUDA_CHECK(cudaMalloc(&triangles, triangleCount * sizeof(Triangle)));
-        CUDA_CHECK(cudaMemcpy(triangles, hostTriangles,
-                              triangleCount * sizeof(Triangle),
-                              cudaMemcpyHostToDevice));
-        bvh.build(hostTriangles, triangleCount);
     }
 
-    void setMaterials(const Material* hostMaterials, uint32_t count) {
-        if (materials != nullptr) {
-            CUDA_CHECK(cudaFree(materials));
-            materials = nullptr;
-        }
+    void setMaterials(const Material* data, uint32_t count) {
+        upload(materials, data, count);
         materialCount = count;
-        if (materialCount == 0) return;
-
-        CUDA_CHECK(cudaMalloc(&materials, materialCount * sizeof(Material)));
-        CUDA_CHECK(cudaMemcpy(materials, hostMaterials,
-                              materialCount * sizeof(Material),
-                              cudaMemcpyHostToDevice));
     }
 
-    void setMeshes(const MeshInstanceGPU* hostMeshes, uint32_t count) {
-        if (meshes != nullptr) {
-            CUDA_CHECK(cudaFree(meshes));
-            meshes = nullptr;
-        }
+    void setMeshes(const Mesh* data, uint32_t count) {
+        upload(meshes, data, count);
         meshCount = count;
-        if (meshCount == 0) return;
-
-        CUDA_CHECK(cudaMalloc(&meshes, meshCount * sizeof(MeshInstanceGPU)));
-        CUDA_CHECK(cudaMemcpy(meshes, hostMeshes,
-                              meshCount * sizeof(MeshInstanceGPU),
-                              cudaMemcpyHostToDevice));
     }
 
-    void setEmitters(const EmitterGPU* hostEmitters, uint32_t count) {
-        if (emitters != nullptr) {
-            CUDA_CHECK(cudaFree(emitters));
-            emitters = nullptr;
-        }
-        emitterCount = count;
-        if (emitterCount == 0) return;
+    void setInstances(const MeshInstance* data, uint32_t count) {
+        upload(instances, data, count);
+        instanceCount = count;
+    }
 
-        CUDA_CHECK(cudaMalloc(&emitters, emitterCount * sizeof(EmitterGPU)));
-        CUDA_CHECK(cudaMemcpy(emitters, hostEmitters,
-                              emitterCount * sizeof(EmitterGPU),
-                              cudaMemcpyHostToDevice));
+    void setBLASNodes(const BVHNode* data, uint32_t count) {
+        upload(blasNodes, data, count);
+        blasNodeCount = count;
+    }
+
+    void setBLASIndices(const uint32_t* data, uint32_t count) {
+        upload(blasIndices, data, count);
+    }
+
+    void setTLAS(const BVH& host, uint32_t indexCount) {
+        upload(tlas.nodes, host.nodes, host.nodeCount);
+        upload(tlas.indices, host.indices, indexCount);
+        tlas.nodeCount = host.nodeCount;
+    }
+
+    void setMedia(const Medium* data, uint32_t count) {
+        upload(media, data, count);
+        mediumCount = count;
+    }
+
+    void setEmitters(const Emitter* data, uint32_t count) {
+        upload(emitters, data, count);
+        emitterCount = count;
+    }
+
+    void setTextures(const Texture* data, uint32_t count, const uint32_t* pixels, uint32_t pixelCount) {
+        upload(textures, data, count);
+        upload(texels, pixels, pixelCount);
+        textureCount = count;
+    }
+
+    void setEmitterDistribution(const DiscreteDistribution1D& hostDist) {
+        emitterDist.count = hostDist.count;
+        emitterDist.sum   = hostDist.sum;
+        upload(emitterDist.cdf, hostDist.cdf, hostDist.count > 0 ? hostDist.count + 1 : 0);
+    }
+
+    void setEnvmapDistribution(const DiscreteDistribution2D& hostDist) {
+        envmapDist.width  = hostDist.width;
+        envmapDist.height = hostDist.height;
+
+        upload(envmapDist.marginal,    hostDist.marginal,    hostDist.height + 1);
+        upload(envmapDist.conditional, hostDist.conditional, hostDist.height * (hostDist.width + 1));
     }
 
     void clear() {
-        if (triangles != nullptr) { CUDA_CHECK(cudaFree(triangles)); triangles = nullptr; }
+        // Geometry
+        release(triangles);
         triangleCount = 0;
-        bvh.clear();
 
-        if (materials != nullptr) { CUDA_CHECK(cudaFree(materials)); materials = nullptr; }
-        materialCount = 0;
-
-        if (meshes != nullptr) { CUDA_CHECK(cudaFree(meshes)); meshes = nullptr; }
+        release(meshes);
         meshCount = 0;
 
-        if (emitters != nullptr) { CUDA_CHECK(cudaFree(emitters)); emitters = nullptr; }
+        release(instances);
+        instanceCount = 0;
+
+        release(blasNodes);
+        release(blasIndices);
+        blasNodeCount = 0;
+
+        // Materials, lights and media
+        release(materials);
+        materialCount = 0;
+
+        release(emitters);
         emitterCount = 0;
+
+        release(media);
+        mediumCount  = 0;
+        cameraMedium = -1;
+
+        // Light sampling
+        release(emitterDist.cdf);
+        emitterDist.count = 0;
+
+        release(envmapDist.marginal);
+        release(envmapDist.conditional);
+        envmapDist.width  = 0;
+        envmapDist.height = 0;
+
+        environmentId = -1;
+
+        // Textures
+        release(textures);
+        release(texels);
+        textureCount = 0;
+
+        // Acceleration structures
+        optix.release();
+
+        release(tlas.nodes);
+        release(tlas.indices);
+        tlas.nodeCount = 0;
+    }
+
+private:
+    template <typename T>
+    static void upload(T*& dst, const T* src, uint32_t count) {
+        release(dst);
+        if (count == 0)
+            return;
+        CUDA_CHECK(cudaMalloc(&dst, count * sizeof(T)));
+        CUDA_CHECK(cudaMemcpy(dst, src, count * sizeof(T), cudaMemcpyHostToDevice));
+    }
+
+    template <typename T>
+    static void release(T*& ptr) {
+        if (ptr != nullptr)
+            CUDA_CHECK(cudaFree(ptr));
+        ptr = nullptr;
     }
 };
 

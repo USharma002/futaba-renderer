@@ -4,27 +4,40 @@
 #include "scene.cuh"
 #include "surface_interaction.cuh"
 
-
 namespace futaba {
 
 struct Phong {
-  // Visualizes surface normals as RGB for debugging
-  HD Color3f sample(const Ray &ray, const Scene &scene, Sampler &) const {
-    SurfaceIntersection si;
-    if (!scene.intersect(ray, ray.mint, ray.maxt, si)) {
-      return Color3f(0.0f);
+    /// Compute the radiance value for a given ray
+    HD Color3f sample(const Ray& ray, const Scene& scene,
+                      Sampler& sampler) const
+    {
+        SurfaceInteraction si;
+        if(!scene.intersect(ray, ray.mint, ray.maxt, si)){
+            return Color3f(0.0f);
+        }
+
+        // Which side we see is decided by the geometric normal; the shading
+        // normal is then flipped to the same side.
+        const float side = dot(si.n, -ray.d) > 0.0f ? 1.0f : -1.0f;
+        Vector3f normal = si.frame.n * side;
+        Vector3f reflectDir = dot(normal, lightDir) * 2.0f * normal - lightDir;
+
+        Color3f Kd = scene.albedo(si);
+        float diffuse = fmaxf(0.0f, dot(normal, lightDir));
+
+        float cosPhi = fmaxf(0.0f, dot(reflectDir, -ray.d));
+        float specular = diffuse > 0.0f ? powf(cosPhi, alpha) : 0.0f;
+
+        return Ka * Kd + Kd * diffuse + Ks * specular;
+
     }
 
-    Vector3f n = normalize(si.n);
-    if (dot(current_ray.d, n) > 0.0f)
-      n = -n;
+    float Ka = 0.05f;    // Ambient Coefficient
+    float Ks = 0.3f;     // Specular coefficient
 
-    Vector3f lightDir = Vector3f(1.0, 1.0, 1.0);
-    // TODO, not yet sure if I want to add point light sources in the scene
-
-    return Color3f(0.5f * (n.x + 1.0f), 0.5f * (n.y + 1.0f),
-                   0.5f * (n.z + 1.0f));
-  }
+    float alpha = 16;    // Shininess
+    
+    Vector3f lightDir = normalize(Vector3f(1.0f, 1.0f, 1.0f)); // light direction
 };
 
 } // namespace futaba

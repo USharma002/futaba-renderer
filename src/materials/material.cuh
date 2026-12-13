@@ -5,25 +5,70 @@
 namespace futaba {
 
 enum BSDFType {
-    BSDF_ID_DIFFUSE    = 0,
-    BSDF_ID_DIELECTRIC = 1,
-    BSDF_ID_MIRROR     = 2,
+    BSDF_ID_DIFFUSE          = 0,
+    BSDF_ID_DIELECTRIC       = 1,
+    BSDF_ID_MIRROR           = 2,
+    BSDF_ID_CONDUCTOR        = 3,
+    BSDF_ID_ROUGH_CONDUCTOR  = 4,
+    BSDF_ID_PLASTIC          = 5,
+    BSDF_ID_ROUGH_PLASTIC    = 6,
+    BSDF_ID_ROUGH_DIELECTRIC = 7,
+    BSDF_ID_THIN_DIELECTRIC  = 8,
+    BSDF_ID_MICROFACET       = 9, 
+    BSDF_ID_NULL             = 10,  // invisible boundary (e.g. of a participating medium)
 };
 
+enum MicrofacetType {
+    MICROFACET_BECKMANN = 0,
+    MICROFACET_GGX      = 1,
+};
+
+#define ROUGH_TRANSMITTANCE_RES 64
+
 struct Material {
-    Color3f  albedo;
-    Color3f  emission;
-    float    intIOR;
-    BSDFType type;
+    BSDFType type = BSDF_ID_DIFFUSE;
 
-    HD Material()
-        : albedo(0.5f), emission(0.0f), intIOR(1.5f), type(BSDF_ID_DIFFUSE) {}
+    // Diffuse reflectance (diffuse, plastic, microfacet kd); tint for mirror and dielectric
+    Color3f  albedo = Color3f(0.5f);
 
-    HD Material(const Color3f& a, const Color3f& e = Color3f(0.0f))
-        : albedo(a), emission(e), intIOR(1.5f), type(BSDF_ID_DIFFUSE) {}
+    // Scale on specular reflection / transmission (conductor, plastic, dielectric)
+    Color3f  specularReflectance   = Color3f(1.f);
+    Color3f  specularTransmittance = Color3f(1.f);
 
-    HD Material(const Color3f& a, const Color3f& e, BSDFType t, float ior)
-        : albedo(a), emission(e), intIOR(ior), type(t) {}
+    // Interior / exterior index of refraction (dielectric, plastic)
+    float    intIOR = 1.5f;
+    float    extIOR = 1.000277f;
+
+    // Complex index of refraction eta + i k (conductor). eta = 0, k = 1 is a perfect mirror.
+    Color3f  eta = Color3f(0.f);
+    Color3f  k   = Color3f(1.f);
+
+    // Microfacet roughness (alpha), along the tangent and bitangent
+    float    alphaU = 0.1f;
+    float    alphaV = 0.1f;
+    MicrofacetType distribution = MICROFACET_BECKMANN;
+
+    // roughplastic: account for internal scattering darkening the diffuse layer
+    bool     nonlinear = false;
+
+    // roughplastic: transmittance of the rough coat over cos theta in [0, 1], and its internal reflectance
+    float    roughTransmittance[ROUGH_TRANSMITTANCE_RES] = {};
+    float    roughInternalReflectance = 0.f;
+
+    // false: only the side the geometric normal points to reflects (Mitsuba's default)
+    bool     twoSided = false;
+
+    // Texture ids into Scene::textures, -1 if unused. albedo above holds the texture's mean.
+    int      albedoTex   = -1;
+    int      specularTex = -1;   // specularReflectance
+    int      normalTex   = -1;   // tangent-space normal map (rgb in [0, 1], raw)
+    int      bumpTex     = -1;   // height map
+    float    bumpScale   = 1.f;
+
+    HD Material() {}
+
+    HD Material(const Color3f& a, BSDFType t = BSDF_ID_DIFFUSE, float ior = 1.5f)
+        : type(t), albedo(a), intIOR(ior) {}
 };
 
 } // namespace futaba

@@ -85,6 +85,7 @@ bool Bitmap::saveEXR(const std::string& filename) const {
 
     int pixel_types[] = { TINYEXR_PIXELTYPE_FLOAT, TINYEXR_PIXELTYPE_FLOAT, TINYEXR_PIXELTYPE_FLOAT };
     int requested_pixel_types[] = { TINYEXR_PIXELTYPE_HALF, TINYEXR_PIXELTYPE_HALF, TINYEXR_PIXELTYPE_HALF };
+    
     header.pixel_types = pixel_types;
     header.requested_pixel_types = requested_pixel_types;
 

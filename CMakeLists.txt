@@ -1,106 +1,140 @@
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.24)
 
-# Enable BOTH C++ and CUDA languages
-project(app LANGUAGES CXX CUDA)
+if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+    set(CMAKE_CUDA_ARCHITECTURES 75 86 89)
+endif()
+
+project(futaba LANGUAGES CXX CUDA)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 
-# Find the CUDA Toolkit
+# ---------------------------------------------------------------------------
+# Compiler flags
+# ---------------------------------------------------------------------------
+if(MSVC)
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/Ox> $<$<COMPILE_LANGUAGE:CXX>:/Ot>
+                        $<$<COMPILE_LANGUAGE:CXX>:/Oi> $<$<COMPILE_LANGUAGE:CXX>:/Gy>
+                        $<$<COMPILE_LANGUAGE:CXX>:/fp:fast> $<$<COMPILE_LANGUAGE:CXX>:/GL>)
+    add_link_options(/OPT:REF /OPT:ICF /LTCG)
+    # No /GL here: whole-program optimization breaks CUDA kernel registration.
+    set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} -Xcompiler=\"/Ox /Ot /Oi /Gy /fp:fast\"")
+else()
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-O3> $<$<COMPILE_LANGUAGE:CXX>:-ffast-math>
+                        $<$<COMPILE_LANGUAGE:CXX>:-march=native>)
+endif()
+
+set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} -O3 --use_fast_math")
+
 find_package(CUDAToolkit REQUIRED)
 
-# Disable NanoGUI python bindings and examples
-set(NANOGUI_BUILD_PYTHON OFF CACHE BOOL "Disable Python bindings" FORCE)
-set(NANOGUI_BUILD_EXAMPLES OFF CACHE BOOL "Disable examples" FORCE)
-set(NANOGUI_BUILD_SHARED OFF CACHE BOOL "Build static library" FORCE)
-
+# ---------------------------------------------------------------------------
+# Third-party
+# ---------------------------------------------------------------------------
+set(NANOGUI_BUILD_PYTHON   OFF CACHE BOOL "" FORCE)
+set(NANOGUI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(NANOGUI_BUILD_SHARED   OFF CACHE BOOL "" FORCE)
 add_subdirectory(ext/nanogui)
 
-add_executable(app 
-    main.cpp 
-    src/gui/renderer_host.cpp 
-    src/gui/gui.cpp
+# ---------------------------------------------------------------------------
+# Renderer
+# ---------------------------------------------------------------------------
+add_executable(futaba
+    main.cpp
+
+    src/render/renderer.cu
+    src/render/offline.cpp
+
+    src/parser/scene_loader.cpp
+    src/parser/obj_loader.cpp
+    src/parser/ply_loader.cpp
+    src/parser/image_loader.cpp
     src/films/bitmap.cpp
-    src/parser/scene_loader.cpp 
+
+    src/gui/viewer.cpp
+    src/gui/camera_controller.cpp
+    src/gui/display.cpp
+    src/gui/settings_panel.cpp
+    src/gui/axis_gizmo.cpp
+
     ext/pugixml/src/pugixml.cpp
-    src/accel/optix_bvh.cu
 )
 
-find_path(OPTIX_INCLUDE_DIR optix.h
-    HINTS
-    "C:/ProgramData/NVIDIA Corporation/OptiX SDK 9.0.0/include"
+target_include_directories(futaba PRIVATE
+    src/accel
+    src/bsdfs
+    src/core
+    src/denoiser
+    src/emitters
+    src/films
+    src/frame
+    src/gui
+    src/integrator
+    src/phase
+    src/materials
+    src/medium
+    src/parser
+    src/render
+    src/sampler
+    src/scene
+    src/sensors
+    src/shapes
+    src/textures
+
+    ext/pugixml/src
+    ext/tinyexr
+    ext/nanogui/include
+    ext/nanogui/ext/glfw/include
+    ext/nanogui/ext/nanovg/src
+    ext/nanogui/ext/nanovg/example
+    ${NANOGUI_EXTRA_INCS}
 )
-if(OPTIX_INCLUDE_DIR)
-    target_include_directories(app PRIVATE ${OPTIX_INCLUDE_DIR})
+
+target_compile_definitions(futaba PRIVATE ${NANOGUI_EXTRA_DEFS})
+
+target_link_libraries(futaba PRIVATE nanogui CUDA::cudart)
+
+# ---------------------------------------------------------------------------
+# OptiX (required)
+# ---------------------------------------------------------------------------
+set(OPTIX_ROOT "C:/ProgramData/NVIDIA Corporation/OptiX SDK 9.0.0" CACHE PATH "OptiX SDK root")
+
+if(EXISTS "${OPTIX_ROOT}/include/optix.h")
+    message(STATUS "OptiX found: ${OPTIX_ROOT}")
+
+    target_sources(futaba PRIVATE src/accel/optix_accel.cu src/render/optix_renderer.cu src/denoiser/denoiser.cu)
+    target_include_directories(futaba PRIVATE "${OPTIX_ROOT}/include")
+    target_link_libraries(futaba PRIVATE CUDA::cuda_driver)
+
+    set(FUTABA_OPTIX_PTX "${CMAKE_BINARY_DIR}/futaba_optix.ptx")
+    target_compile_definitions(futaba PRIVATE FUTABA_HAS_OPTIX FUTABA_OPTIX_PTX="${FUTABA_OPTIX_PTX}")
+
+    get_target_property(FUTABA_INCLUDE_DIRS futaba INCLUDE_DIRECTORIES)
+    set(FUTABA_PTX_INCLUDES)
+    foreach(dir ${FUTABA_INCLUDE_DIRS})
+        if(IS_ABSOLUTE "${dir}")
+            list(APPEND FUTABA_PTX_INCLUDES "-I${dir}")
+        else()
+            list(APPEND FUTABA_PTX_INCLUDES "-I${CMAKE_SOURCE_DIR}/${dir}")
+        endif()
+    endforeach()
+
+    file(GLOB_RECURSE FUTABA_DEVICE_HEADERS CONFIGURE_DEPENDS src/*.cuh src/*.h)
+    get_filename_component(FUTABA_HOST_COMPILER_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+
+    add_custom_command(
+        OUTPUT  "${FUTABA_OPTIX_PTX}"
+        COMMAND "${CMAKE_CUDA_COMPILER}" -ptx -arch=compute_75 -O3 --use_fast_math -std=c++17 -lineinfo
+                -ccbin "${FUTABA_HOST_COMPILER_DIR}"
+                ${FUTABA_PTX_INCLUDES}
+                "${CMAKE_SOURCE_DIR}/src/render/optix_programs.cu" -o "${FUTABA_OPTIX_PTX}"
+        DEPENDS src/render/optix_programs.cu ${FUTABA_DEVICE_HEADERS}
+        COMMENT "Compiling OptiX programs to PTX"
+        VERBATIM)
+    add_custom_target(futaba_optix_ptx DEPENDS "${FUTABA_OPTIX_PTX}")
+    add_dependencies(futaba futaba_optix_ptx)
+else()
+    message(FATAL_ERROR "OptiX SDK not found at '${OPTIX_ROOT}'. Set OPTIX_ROOT to the SDK folder.")
 endif()
-
-# Force GLAD macro for Windows OpenGL
-target_compile_definitions(app PRIVATE NANOGUI_GLAD)
-
-set(APP_INCLUDES
-    ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/accel
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/films
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/frame
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/integrator
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/sensors
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scene
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/parser
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/shapes
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/sampler
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/bsdfs
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/materials
-    ${CMAKE_CURRENT_SOURCE_DIR}/ext/nanogui/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/ext/pugixml/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/ext/tinyexr
-    ${CMAKE_CURRENT_SOURCE_DIR}/ext/nanogui/ext/glad/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/ext/nanogui/ext/nanovg/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/ext/nanogui/ext/glfw/include
-)
-
-target_include_directories(app PRIVATE ${APP_INCLUDES})
-
-# Build renderer_device.cu as PTX
-set(PTX_OUTPUT_DIR "${CMAKE_BINARY_DIR}/ptx")
-set(PTX_FILE "${PTX_OUTPUT_DIR}/renderer_device.ptx")
-
-# Convert includes to -I flags
-set(NVCC_INCLUDES "")
-foreach(INC IN LISTS APP_INCLUDES)
-    list(APPEND NVCC_INCLUDES "-I${INC}")
-endforeach()
-if(OPTIX_INCLUDE_DIR)
-    list(APPEND NVCC_INCLUDES "-I${OPTIX_INCLUDE_DIR}")
-endif()
-
-add_custom_command(
-    OUTPUT "${PTX_FILE}"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${PTX_OUTPUT_DIR}"
-    COMMAND ${CMAKE_CUDA_COMPILER} --ptx -std=c++17 -O3 --use_fast_math
-            -DFUTABA_OPTIX_DEVICE_PROGRAMS
-            ${NVCC_INCLUDES}
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/gui/renderer_device.cu"
-            -o "${PTX_FILE}"
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/gui/renderer_device.cu"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/gui/launch_params.h"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/integrator/heatmap.cuh"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/accel/bvh.cuh"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/scene/scene.cuh"
-)
-add_custom_target(compile_ptx DEPENDS "${PTX_FILE}")
-add_dependencies(app compile_ptx)
-
-string(REPLACE "\\" "/" PTX_FILE_FORWARD_SLASHES "${PTX_FILE}")
-target_compile_definitions(app PRIVATE "PTX_FILE_PATH=\"${PTX_FILE_FORWARD_SLASHES}\"")
-
-string(REPLACE "\\" "/" FUTABA_SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_definitions(app PRIVATE FUTABA_SOURCE_ROOT="${FUTABA_SOURCE_ROOT}")
-
-# 4. Link NanoGUI AND the CUDA runtime
-target_link_libraries(app PRIVATE 
-    nanogui 
-    CUDA::cudart
-)

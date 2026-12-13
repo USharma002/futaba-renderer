@@ -36,11 +36,21 @@ struct pcg32 {
     }
 };
 
+// splitmix64 finalizer: maps nearby inputs to unrelated 64-bit values
+HD uint64_t mixBits(uint64_t v) {
+    v ^= v >> 31;
+    v *= 0x7fb5d329728ea185ull;
+    v ^= v >> 27;
+    v *= 0x81dadef4bc2dd44dull;
+    v ^= v >> 33;
+    return v;
+}
+
 struct Sampler {
     pcg32 m_random;
 
     HD Sampler() : m_random(1u) {}
-    HD explicit Sampler(unsigned int seed) : m_random(static_cast<uint64_t>(seed ? seed : 1u)) {}
+    HD explicit Sampler(uint64_t seed) : m_random(seed) {}
 
     HD float next1D() {
         return m_random.nextFloat();
