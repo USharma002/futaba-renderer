@@ -1,2 +1,5 @@
 build
 scenes
+warptest
+bvhtest
+*.exr
