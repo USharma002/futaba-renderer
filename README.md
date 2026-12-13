@@ -1,188 +1,176 @@
 # Futaba Renderer
 
-Futaba is a high-performance, learning-oriented physically-based renderer written in **C++ and CUDA**. Inspired by [Mitsuba](https://www.mitsuba-renderer.org/), this project focuses on clear architecture and the implementation of advanced rendering techniques.
+Futaba is a learning-oriented, physically based path tracer written in **C++ and CUDA** on **NVIDIA OptiX 9**. It reads **Mitsuba 3 XML** scenes and is validated pixel by pixel against Mitsuba 3.
 
-![Renderer Preview](assets/dragon-cbox.png)
+The full documentation, with a page per feature, comparisons with Mitsuba 3 and the API reference, is at **[usharma002.github.io/futaba-renderer/report.html](https://usharma002.github.io/futaba-renderer/report.html)** (source in [docs/report.html](docs/report.html)).
+
+![Spaceship](assets/spaceship.png)
 
 ## Project Goals
 
-- **Educational**: Understand the internals of physically-based rendering (PBR) from first principles.
-- **GPU Performance**: Utilize NVIDIA CUDA for high-performance ray tracing and Monte Carlo integration.
-- **Path Guiding**: Implement advanced sampling techniques to improve convergence and reduce noise.
-- **Modular Architecture**: Clean separation of concerns (integrators, shapes, materials, sensors, etc.).
+- **Educational**: understand physically based rendering from first principles, following *PBRT* and Mitsuba.
+- **GPU performance**: OptiX hardware ray tracing with the integrators running on the GPU.
+- **Correctness**: every feature is checked against Mitsuba 3; the comparisons are on each feature's page in the documentation.
+- **Modular architecture**: integrators, BSDFs, emitters, media, textures and sensors kept separate, selected on the GPU by a type field and a `switch`, with no virtual functions.
 
 ## Features
 
-### Current Implementation
-- **GPU Acceleration**: CUDA-based pipeline with NVIDIA OptiX hardware acceleration and an optimized software BVH fallback.
-- **Interactive UI**: Real-time viewport driven by NanoGUI featuring:
-  ![Interactive UI](assets/futaba-window.png)
-  - Smooth WASD navigation with gimbal-lock-free quaternion rotations.
-  - GPU toggles for Anti-aliasing and Smooth Shading.
-  - Interactive FOV and depth sliders with real-time accumulation reset.
-- **Scene Parsing**: 
-  - Loading logic based on the **Nori** renderer, with an overall structure based on a **Mitsuba hybrid** approach.
-  - XML loader supporting nested `<transform>` blocks and advanced OBJ parsing.
-- **Integrators**: 
-  - **Path Tracing**: Full Monte Carlo integration with Russian Roulette.
-    ![Path Tracing](assets/dragon-cbox.png)
-  - **Normals**: Surface normal visualization for debugging.
-    ![Surface Normals](assets/dragon-cbox-normals.png)
-  - **Heatmap**: AABB intersection complexity visualization.
-    ![Intersection Heatmap](assets/dragon-cbox-heatmap.png)
-- **Films**: 32-bit HDR accumulation with zero-copy OpenGL PBO display and EXR export support.
+### Materials
 
-### Planned Features
-- **Advanced Path Guiding**: Learn and adapt to scene-specific light transport patterns.
-- **Complex Materials**: Rough conductors, dielectrics, and layered materials.
-- **Media**: Volumetric rendering support.
+`diffuse`, `dielectric`, `roughdielectric`, `thindielectric`, `mirror`, `conductor`, `roughconductor`, `plastic`, `roughplastic`, `microfacet`, `null`, plus `twosided`. Rough materials use GGX or Beckmann; `roughplastic` is isotropic only, as in Mitsuba. Conductors take `eta`/`k` directly or by material name.
 
-## Architecture Overview
+![Materials](assets/materials.png)
 
-### Rendering Pipeline
+### Textures, normal and bump maps
 
-1. **Sensor**: Generates primary rays on the GPU based on camera orientation, optionally applying subpixel stochastic jitter for anti-aliasing.
-2. **Ray Tracing**: Dispatches rays to **NVIDIA OptiX** pipeline modules (`__raygen__`, `__closesthit__`, `__miss__`), utilizing hardware RT cores for geometry queries.
-3. **Integrator**: Computes radiance using CUDA kernels, resolving varying material types and debugging modes directly on the GPU.
-4. **BSDF**: Evaluates physically-based material properties and samples indirect lighting paths.
-5. **Film**: Accumulates floating-point samples directly into mapped OpenGL Pixel Buffer Objects (PBOs) for zero-copy, real-time screen display, while supporting CPU-side extraction for EXR archival.
+Bitmap (PNG, JPG, EXR, HDR) and checkerboard textures, for albedo and specular reflectance, with UV scale and offset. Normal maps and bump maps on any material.
 
+![Textures](assets/textures.png)
+![Bump and normal maps](assets/bumpmap.png)
 
-```mermaid
+### Lights and sampling
 
-flowchart TD
+- **Area lights** on any mesh, with constant or **textured radiance** (a bitmap as `radiance`).
+- **Point lights** (`point`) and **spot lights** (`spot`, with `cutoff_angle` and `beam_width` and Mitsuba's falloff), handled as delta lights in next event estimation.
+- **Environment maps** (`envmap`), importance-sampled with a 2D CDF over the image, and the **constant** sky (`constant`).
+- **Next event estimation with multiple importance sampling** for area lights and the environment, including rays that escape.
 
-  
+![Lights](assets/lights.png)
+![Point, spot and textured area lights](assets/new-lights.png)
+![Environment map](assets/envmap.png)
+![Veach MIS](assets/veach-mis.png)
 
-%% Styling
+### Camera
 
-classDef cpu fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#000;
+Perspective camera with **thin-lens depth of field** (`aperture_radius`, `focus_distance`) and anti-aliasing.
 
-classDef gpu fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#000;
+![Thin lens](assets/thinlens.png)
 
-classDef data fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#000;
+### Shapes
 
-  
+OBJ and PLY meshes, and `rectangle`, `cube`, `sphere`, `disk`, `cylinder` (tessellated), with nested `<transform>` blocks.
 
-%% Nodes
+**Instancing** with `shapegroup` and `instance`: each mesh is stored once in object space and placed by any number of instances, each with its own transform. Identical mesh files referenced by several shapes are loaded once. Rays are traced through a two-level OptiX structure (one geometry structure per mesh under an instance structure); the software BVH used by the heatmap is two-level as well.
 
-main[main.cpp]:::cpu
+![Instancing](assets/instancing.png)
 
-FS[FutabaScreen]:::cpu
+### Integrators
 
-SL[SceneLoader]:::cpu
+`path`, the unidirectional path tracer with next event estimation and MIS.
 
-LS[LoadedScene CPU]:::data
+`volpath`, for homogeneous media bounded by `null` shapes, with isotropic or Henyey–Greenstein phase functions.
 
-RH[RendererHost]:::cpu
+![Ganesha scans filled with a homogeneous medium behind glass, Henyey–Greenstein g = −0.9 (left) and g = 0.9 (right)](assets/ganesha.png)
 
-  
+### Visualizations
 
-OPTIX[OptixPipeline]:::cpu
+Debug modes: `normals`, `albedo`, `ao`, `depth`, `heatmap` (traversal cost), `phong`, `primitives`.
 
-KERNEL[CUDA Render Kernel]:::gpu
+![Integrators](assets/integrators.png)
 
-SGPU[Scene GPU]:::gpu
+Ambient occlusion (`ao`):
 
-  
+![Ambient occlusion](assets/ao.jpg)
 
-SAMP[Sampler]:::gpu
+### Viewer
 
-CAM[PerspectiveCamera]:::gpu
+![Interactive UI](assets/futaba-window.png)
 
-INTG[Integrator]:::gpu
+- NanoGUI window with the image shared with OpenGL through a pixel buffer (no copy to the CPU).
+- Free camera: **WASD** to move, **Q/E** down and up, **Shift** faster, drag to look, scroll to zoom.
+- Side panel: integrator, max depth, Russian roulette depth, next event estimation, anti-aliasing, vertex normals, field of view.
+- Render Settings dialog: tonemapping (Reinhard, ACES, Filmic), the **OptiX AI denoiser**, and accumulation.
+- Load scenes and save EXR images from the window.
 
-FILM[HDRFilm]:::data
+### Offline rendering
 
-  
-
-BVH[BVH / Nodes]:::data
-
-TRIS[Geometry]:::data
-
-MATS[Materials]:::data
-
-EMITS[Emitters]:::data
-
-  
-
-%% CPU / App Flow
-
-main --> FS
-
-FS -->|Loads XML| SL
-
-SL -->|Builds| LS
-
-LS -->|Passes to| RH
-
-FS -->|Drives| RH
-
-  
-
-%% CPU to GPU Boundary
-
-RH -->|Configures| OPTIX
-
-RH -->|Allocates| SGPU
-
-RH -->|Dispatches| KERNEL
-
-  
-
-%% GPU Data Structure
-
-SGPU --> BVH
-
-SGPU --> TRIS
-
-SGPU --> MATS
-
-SGPU --> EMITS
-
-  
-
-%% GPU Execution
-
-KERNEL --> SAMP
-
-KERNEL --> CAM
-
-KERNEL --> INTG
-
-  
-
-INTG -->|Query & Shade| SGPU
-
-  
-
-%% Output
-
-KERNEL -->|Accumulate| FILM
-
-FILM -.->|Display Texture| FS
-
+```powershell
+futaba scene.xml -o out.exr --spp 1024 --depth -1 --integrator path
 ```
 
-## Building and Running
+`futaba` alone opens the viewer; `futaba scene.xml` opens it with the scene loaded.
+
+### Planned
+
+- Directional lights.
+- Chromatic aberration and lens distortion.
+- Heterogeneous media.
+- Disney BSDF.
+- Path guiding (practical path guiding).
+- Albedo and normal guide layers for the denoiser.
+
+## Architecture
+
+1. **Loader** (`src/parser`): parses the Mitsuba XML, loads meshes and images, and fills flat arrays on the CPU.
+2. **Scene** (`src/scene`): the same arrays in GPU memory: triangles, meshes, materials, emitters, textures, media. They refer to each other by index.
+3. **Acceleration** (`src/accel`): one OptiX geometry acceleration structure per mesh, in object space, under an instance acceleration structure.
+4. **Render** (`src/render`): an OptiX launch per frame; the ray generation program calls the selected integrator for each pixel and adds the sample to the film.
+5. **Integrators, BSDFs, emitters** (`src/integrator`, `src/bsdfs`, `src/emitters`): device code, dispatched by type with a `switch`.
+6. **Film and display** (`src/films`, `src/gui`): HDR accumulation, optional denoising, tonemapping, and display.
+
+```mermaid
+flowchart TD
+classDef cpu fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#000;
+classDef gpu fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#000;
+classDef data fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#000;
+
+main[main.cpp]:::cpu
+VIEW[Viewer]:::cpu
+OFF[Offline render]:::cpu
+SL[SceneLoader]:::cpu
+CPU[Scene arrays on CPU]:::data
+SCENE[Scene on GPU]:::data
+GAS[OptiX IAS over per-mesh GAS]:::data
+RF[renderFrame]:::cpu
+RG[Ray generation]:::gpu
+INTG[Integrator]:::gpu
+FILM[HDRFilm]:::data
+DN[OptiX denoiser]:::gpu
+DISP[Display]:::cpu
+
+main --> VIEW
+main --> OFF
+VIEW --> SL
+OFF --> SL
+SL --> CPU
+CPU -->|upload| SCENE
+SCENE --> GAS
+VIEW --> RF
+OFF --> RF
+RF -->|optixLaunch| RG
+RG --> INTG
+INTG -->|trace and shade| SCENE
+RG -->|accumulate| FILM
+FILM --> DN
+FILM --> DISP
+DN --> DISP
+```
+
+## Building
 
 ### Prerequisites
-- **CUDA Toolkit**
-- **CMake** (3.15+)
-- **C++17** compatible compiler (MSVC 2019+, GCC, or Clang)
+
+- CUDA Toolkit
+- OptiX SDK 9.0 (set `OPTIX_ROOT` if it is not in the default location)
+- CMake 3.24+
+- A C++17 compiler (MSVC 2019+, GCC or Clang)
 
 ### Build
-```bash
-mkdir build && cd build
-cmake ..
-cmake --build . --config Release
+
+```powershell
+cmake -B build
+```
+
+```powershell
+cmake --build build --config Release
 ```
 
 ## References
 
-- [Mitsuba Renderer Documentation](https://www.mitsuba-renderer.org/)
-- "Physically Based Rendering: From Theory to Implementation" by Pharr, Jakob, and Humphreys.
-- [TinyEXR](https://github.com/syoyo/tinyexr) for HDR image I/O.
+- Pharr, Jakob and Humphreys, *Physically Based Rendering: From Theory to Implementation*, 4th edition.
+- [Mitsuba 3](https://www.mitsuba-renderer.org/), and the Nori educational renderer.
+- [NVIDIA OptiX](https://developer.nvidia.com/rtx/ray-tracing/optix).
+- [TinyEXR](https://github.com/syoyo/tinyexr) for EXR input and output.
 
 ## License
 
