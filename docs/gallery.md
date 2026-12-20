@@ -3,7 +3,7 @@
 <div class="render-gallery">
 <figure>
   <a href="images/forest-valley.png"><img src="images/forest-valley.png" width="2552" height="900" alt="Sunlit ridges rising above a forest valley filled with blue haze"/></a>
-  <figcaption>Mountain valley · Atmospheric scattering</figcaption>
+  <figcaption>Mountain valley · Atmospheric scattering · <a href="https://github.com/nvpro-samples/vk_forest_ray_tracing">NVIDIA forest ray tracing</a> assets</figcaption>
 </figure>
 
 <figure>
@@ -28,7 +28,7 @@
 
 <figure>
   <a href="images/spaceship_futaba.jpg"><img src="images/spaceship_futaba.jpg" width="1280" height="720" loading="lazy" alt="A polished metal spaceship with a red-lit cockpit against a grey sky"/></a>
-  <figcaption>Spaceship · Constant sky lighting</figcaption>
+  <figcaption>Spaceship · Constant sky lighting · <a href="https://mitsuba.readthedocs.io/en/latest/src/gallery.html">Mitsuba 3 scene</a></figcaption>
 </figure>
 
 <figure>
@@ -43,6 +43,6 @@
 
 <figure>
   <a href="images/ganesha_hg.jpg"><img src="images/ganesha_hg.jpg" width="1440" height="900" loading="lazy" alt="Two backlit Ganesha statues, one in shadow and one glowing from within"/></a>
-  <figcaption>Ganesha · Backward and forward scattering · Scan by Wenzel Jakob</figcaption>
+  <figcaption>Ganesha · Henyey–Greenstein scattering, g = −0.9 and 0.9 · <a href="https://github.com/mmp/pbrt-v4-scenes/tree/master/ganesha">pbrt-v4 scene</a></figcaption>
 </figure>
 </div>
