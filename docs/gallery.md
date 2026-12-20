@@ -17,6 +17,11 @@
 </figure>
 
 <figure>
+  <a href="images/irithyll.png"><img src="images/irithyll.png" width="2311" height="900" loading="lazy" alt="A stone bridge leading into the lamplit spires of Irithyll under a pale crescent moon"/></a>
+  <figcaption>Irithyll of the Boreal Valley · Moonlit night · Dark Souls III, FromSoftware</figcaption>
+</figure>
+
+<figure>
   <a href="images/landfall.png"><img src="images/landfall.png" width="1920" height="960" loading="lazy" alt="A BMW M3 kicks up spray beside a mountain lake as lightning strikes across the water"/></a>
   <figcaption>Landfall · <a href="https://sketchfab.com/3d-models/2005-bmw-m3-e46-gtr-nfs-most-wanted-2999936a393340c0a389c6bd31961a63">2005 BMW M3 E46 GTR – NFS Most Wanted</a> by <a href="https://sketchfab.com/ddiaz-design">Ddiaz Design</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>)</figcaption>
 </figure>

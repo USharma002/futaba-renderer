@@ -114,7 +114,7 @@ The settings panel loads scenes, saves EXR, and sets the integrator, depths, NEE
 <text x="452" y="54"><tspan class="m">ω</tspan><tspan class="m" dy="4" font-size="11">i</tspan><tspan dy="-4"> (wi): light side</tspan></text>
 <path class="ln" d="M330,118 A42,42 0 0,1 363.6,134.8"></path>
 <text class="m" x="344" y="112">θ</text>
-<circle cx="330" cy="160" fill="#1d1d1f" r="3.5"></circle>
+<circle cx="330" cy="160" style="fill: var(--ink)" r="3.5"></circle>
 <g transform="translate(60,128)">
 <line class="ln" marker-end="url(#dg-arrow)" x1="0" x2="0" y1="0" y2="-50"></line>
 <line class="ln" marker-end="url(#dg-arrow)" x1="0" x2="46" y1="0" y2="0"></line>
