@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <radialGradient id="leaf" cx="0.45" cy="0.4" r="0.75">
+      <stop offset="0" stop-color="#b4dc78"/>
+      <stop offset="1" stop-color="#6aa62c"/>
+    </radialGradient>
+  </defs>
+  <path d="M45.5 96 C46 85 47 74 48 64 L53 64 C51.5 74 51 85 52.5 96 Z" fill="#6aa62c"/>
+  <path d="M50.5 65 C30 65 9 49 7 25 C31 25 50.5 40 50.5 65 Z" fill="url(#leaf)"/>
+  <path d="M50.5 65 C48 37 69 13 93 6 C95 31 80 59 50.5 65 Z" fill="url(#leaf)"/>
+  <g fill="#fff">
+    <path d="M45.5 59.5 Q32 40 14 30 Q30 42 43.5 61.5 Z"/>
+    <path d="M54 60 Q67 34 87 14 Q71 37 57 61.5 Z"/>
+  </g>
+</svg>

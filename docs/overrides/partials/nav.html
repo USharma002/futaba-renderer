@@ -1,0 +1,45 @@
+{#- Left menu: groups open and close, and every API page lists its entries -#}
+
+{% macro section_links(page) %}
+  {% for title in page.toc %}
+    {% for entry in title.children %}
+      <a href="{{ page.url | url }}{{ entry.url }}"{% if page.active %} data-anchor="{{ entry.id }}"{% endif %}>{{ entry.title }}</a>
+    {% endfor %}
+  {% endfor %}
+{% endmacro %}
+
+{% macro page_link(page, extra_class="") %}
+  <a href="{{ page.url | url }}" class="{{ extra_class }}{% if page.active %} active{% endif %}">{{ page.title }}</a>
+{% endmacro %}
+
+{% macro render(item, depth, in_api) %}
+  {% if item.is_section %}
+    {% set index = item.children[0] if item.children[0].is_page and item.children[0].is_index else none %}
+    <details{% if depth > 1 %} class="group"{% endif %}{% if item.active or item.title == "Features" %} open{% endif %}>
+      <summary{% if index and index.active %} class="active"{% endif %}>
+        {% if index %}<a href="{{ index.url | url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+      </summary>
+      {% for child in item.children %}
+        {% if child != index %}{{ render(child, depth + 1, in_api or item.title == "API reference") }}{% endif %}
+      {% endfor %}
+    </details>
+  {% elif item.is_page and in_api %}
+    <details{% if item.active %} open{% endif %}>
+      <summary{% if item.active %} class="active"{% endif %}><a href="{{ item.url | url }}">{{ item.title }}</a></summary>
+      {{ section_links(item) }}
+    </details>
+  {% elif item.is_homepage %}
+    <a class="top{% if item.active %} active{% endif %}" href="{{ item.url | url }}"{% if item.active %} data-anchor="{{ (item.toc | first).id }}"{% endif %}>{{ item.title }}</a>
+    <div class="home-sections">{{ section_links(item) }}</div>
+  {% elif item.is_page %}
+    {{ page_link(item) }}
+  {% else %}
+    <a href="{{ item.url }}">{{ item.title }}</a>
+  {% endif %}
+{% endmacro %}
+
+<nav class="side-nav" aria-label="{{ lang.t('nav') }}">
+  {% for nav_item in nav.items %}
+    {{ render(nav_item, 1, false) }}
+  {% endfor %}
+</nav>

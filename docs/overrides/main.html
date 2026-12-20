@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+{{ super() }}
+<!-- Arrow heads and shapes shared by the diagrams -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#1d1d1f"/></marker>
+    <marker id="dg-arrow-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#3a7ca5"/></marker>
+    <marker id="dg-arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#c0392b"/></marker>
+    <g id="dg-mesh">
+      <polygon points="-25,15 25,15 30,-5 0,-25 -30,-5" fill="#eef5fa" stroke="#1d1d1f" stroke-width="1.2" stroke-linejoin="round"/>
+      <g stroke="#1d1d1f" stroke-width="0.8"><line x1="0" y1="5" x2="-25" y2="15"/><line x1="0" y1="5" x2="25" y2="15"/><line x1="0" y1="5" x2="30" y2="-5"/><line x1="0" y1="5" x2="0" y2="-25"/><line x1="0" y1="5" x2="-30" y2="-5"/></g>
+    </g>
+  </defs>
+</svg>
+{% endblock %}

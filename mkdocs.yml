@@ -1,0 +1,113 @@
+site_name: Futaba
+site_description: Documentation of features, source files and API
+site_url: https://usharma002.github.io/futaba-renderer/
+repo_url: https://github.com/USharma002/futaba-renderer
+repo_name: USharma002/futaba-renderer
+edit_uri: edit/main/docs/
+use_directory_urls: false
+exclude_docs: |
+  overrides/
+
+theme:
+  name: material
+  custom_dir: docs/overrides
+  font: false
+  logo: images/futaba.svg
+  favicon: images/futaba.svg
+  features:
+    - toc.integrate
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+    - content.action.edit
+  palette:
+    primary: custom
+    accent: custom
+
+extra_css:
+  - katex/katex.min.css
+  - stylesheets/extra.css
+
+extra_javascript:
+  - katex/katex.min.js
+  - katex/contrib/auto-render.min.js
+  - javascripts/math.js
+  - javascripts/figures.js
+  - javascripts/menu.js
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.superfences
+
+
+nav:
+  - Home: index.md
+  - Gallery: gallery.md
+  - Features:
+    - Feature list: features/list.md
+    - Core math: features/math.md
+    - Scene loading: features/scene-loading.md
+    - GPU scene and ray tracing: features/gpu-scene.md
+    - Camera, film and tone mapping: features/camera.md
+    - Sampling: features/sampling.md
+    - Textures: features/textures.md
+    - BSDFs:
+      - bsdfs/index.md
+      - Diffuse: bsdfs/diffuse.md
+      - Diffuse transmission: bsdfs/diffusetransmission.md
+      - Mirror: bsdfs/mirror.md
+      - Conductor: bsdfs/conductor.md
+      - Rough conductor: bsdfs/roughconductor.md
+      - Plastic: bsdfs/plastic.md
+      - Rough plastic: bsdfs/roughplastic.md
+      - Dielectric: bsdfs/dielectric.md
+      - Rough dielectric: bsdfs/roughdielectric.md
+      - Thin dielectric: bsdfs/thindielectric.md
+      - Microfacet (Nori): bsdfs/microfacet.md
+      - Null: bsdfs/null.md
+      - Mask: bsdfs/mask.md
+    - Emitters:
+      - emitters/index.md
+      - Area lights: emitters/area.md
+      - Point lights: emitters/point.md
+      - Spot lights: emitters/spot.md
+      - Environment maps: emitters/envmap.md
+    - Participating media:
+      - media/index.md
+      - Homogeneous medium: media/homogeneous.md
+      - Heterogeneous medium: media/heterogeneous.md
+      - Medium interfaces: media/interfaces.md
+    - Phase functions:
+      - phase/index.md
+      - Isotropic: phase/isotropic.md
+      - Henyey–Greenstein: phase/henyey-greenstein.md
+    - Integrators:
+      - Path tracer: integrators/path.md
+      - Volumetric path tracer: integrators/volpath.md
+      - Debug integrators: integrators/debug.md
+    - Rendering pipeline: rendering/pipeline.md
+    - Denoiser: rendering/denoiser.md
+    - Interactive viewer: rendering/viewer.md
+  - API reference:
+    - Core math: api/math.md
+    - Scene loading: api/scene-loading.md
+    - GPU scene and ray tracing: api/gpu-scene.md
+    - Camera, film and tone mapping: api/camera.md
+    - Sampling: api/sampling.md
+    - Textures: api/textures.md
+    - BSDFs: api/bsdf.md
+    - Emitters: api/emitters.md
+    - Participating media: api/media.md
+    - Integrators: api/integrators.md
+    - Rendering pipeline: api/render.md
+    - Denoiser: api/denoiser.md
+    - Interactive viewer: api/gui.md
