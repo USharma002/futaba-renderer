@@ -1,12 +1,12 @@
-# Futaba Renderer
+# <img src="docs/images/futaba.svg" alt="" width="40" align="top"> Futaba Renderer
 
-[![Documentation](https://img.shields.io/badge/📖_Documentation-Futaba_Renderer-blue?style=for-the-badge)](https://usharma002.github.io/futaba-renderer/report.html)
+[![Documentation](https://img.shields.io/badge/📖_Documentation-Futaba_Renderer-blue?style=for-the-badge)](https://usharma002.github.io/futaba-renderer/index.html)
 ![C++17](https://img.shields.io/badge/C++17-%2300599C.svg?style=for-the-badge&logo=c%2B%2B&logoColor=white)
 ![CUDA](https://img.shields.io/badge/CUDA-%2376B900.svg?style=for-the-badge&logo=nvidia&logoColor=white)
 ![OptiX 9](https://img.shields.io/badge/OptiX-9.0-%2376B900.svg?style=for-the-badge&logo=nvidia&logoColor=white)
 ![Mitsuba 3 scenes](https://img.shields.io/badge/scenes-Mitsuba_3_XML-orange?style=for-the-badge)
 
-Futaba is a learning-oriented, physically based renderer written in **C++ and CUDA** on **NVIDIA OptiX 9**. It reads [Mitsuba 3](https://www.mitsuba-renderer.org/) XML scenes, and each feature is compared against Mitsuba 3. The [documentation](https://usharma002.github.io/futaba-renderer/report.html) has a page per feature, the comparisons with Mitsuba 3 and the API reference.
+Futaba is a learning-oriented, physically based renderer written in **C++ and CUDA** on **NVIDIA OptiX 9**. It reads [Mitsuba 3](https://www.mitsuba-renderer.org/) XML scenes, and each feature is compared against Mitsuba 3. The [documentation](https://usharma002.github.io/futaba-renderer/index.html) has a page per feature, the comparisons with Mitsuba 3 and the API reference.
 
 ![Chess](assets/chess.jpg)
 
@@ -53,11 +53,11 @@ Futaba is a learning-oriented, physically based renderer written in **C++ and CU
   - Instancing with `shapegroup` and `instance`. Each mesh is stored once and placed by any number of instances.
 - **Integrators**:
   - **Path tracing** with Russian roulette.
-  - **Volumetric path tracing** in homogeneous media, with isotropic and Henyey–Greenstein phase functions.
+  - **Volumetric path tracing** in homogeneous media and NanoVDB grid media with blackbody emission, with isotropic and Henyey–Greenstein phase functions.
   - **Next event estimation** with multiple importance sampling, for area lights and the environment.
   - **Visualizations**: normals, albedo, ambient occlusion, depth, heatmap (traversal cost), Phong and primitives.
-- **Materials**: diffuse, dielectric, rough dielectric, thin dielectric, mirror, conductor, rough conductor, plastic, rough plastic, microfacet and null, plus `twosided`. Rough materials use GGX or Beckmann.
-- **Textures**: bitmap (PNG, JPG, EXR, HDR) and checkerboard textures, with sRGB to linear conversion. Normal maps and bump maps on any material.
+- **Materials**: diffuse, diffuse transmission, dielectric, rough dielectric, thin dielectric, mirror, conductor, rough conductor, plastic, rough plastic, microfacet and null, plus the `twosided` and `mask` wrappers. Rough materials use GGX or Beckmann.
+- **Textures**: bitmap (PNG, JPG, EXR, HDR) and checkerboard textures, with sRGB to linear conversion. Textures can drive reflectance, transmittance, roughness and mask opacity. Normal maps and bump maps on any material.
 - **Lights**: area lights on any mesh, with constant or textured radiance, point and spot lights, the constant sky, and environment maps importance-sampled over their pixels.
 - **Camera**: perspective camera with thin-lens depth of field and anti-aliasing.
 - **Film**: 32-bit HDR accumulation, shown through an OpenGL pixel buffer without a copy to the CPU, and saved as EXR.
@@ -89,7 +89,8 @@ futaba scene.xml -o out.exr --spp 1024 --depth -1 --integrator path
 - [x] Rough conductor, dielectric and plastic BSDFs (GGX and Beckmann)
 - [x] Instancing
 - [x] OptiX AI denoising with guide buffers
-- [ ] Heterogeneous media
+- [x] Heterogeneous media (NanoVDB grids, blackbody emission)
+- [x] Diffuse transmission and stochastic opacity masks
 - [ ] Path guiding (practical path guiding)
 - [ ] Directional lights
 - [ ] Disney principled BSDF
@@ -162,6 +163,18 @@ cmake -B build
 
 ```powershell
 cmake --build build --config Release
+```
+
+## Documentation
+
+The documentation is Markdown in `docs/`, one page per feature, built with [MkDocs Material](https://squidfunk.github.io/mkdocs-material/). The menu is the `nav` list in `mkdocs.yml`, so a new page is a new `.md` file plus one line there. Pushing to `main` publishes it through `.github/workflows/docs.yml`. To preview locally:
+
+```powershell
+pip install mkdocs-material
+```
+
+```powershell
+mkdocs serve
 ```
 
 ## References and Credits
