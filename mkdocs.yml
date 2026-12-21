@@ -93,6 +93,10 @@ nav:
       - Point lights: emitters/point.md
       - Spot lights: emitters/spot.md
       - Environment maps: emitters/envmap.md
+    - Light samplers:
+      - lightsamplers/index.md
+      - Uniform: lightsamplers/uniform.md
+      - Power: lightsamplers/power.md
     - Participating media:
       - media/index.md
       - Homogeneous medium: media/homogeneous.md
@@ -118,6 +122,7 @@ nav:
     - Textures: api/textures.md
     - BSDFs: api/bsdf.md
     - Emitters: api/emitters.md
+    - Light samplers: api/lightsamplers.md
     - Participating media: api/media.md
     - Integrators: api/integrators.md
     - Rendering pipeline: api/render.md
