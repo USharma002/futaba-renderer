@@ -23,6 +23,14 @@ struct SpotLightEmitter{
         return Color3f(0.f);
     }
 
+    HD float luminance(const EmitterContext& /*ctx*/) const {
+        return getLuminance(intensity);
+    }
+
+    HD float power(const EmitterContext& ctx) const {
+        return 2.f * (float)M_PI * (1.f - 0.5f * (cosBeam + cosCutoff)) * luminance(ctx);
+    }
+
     HD float pdf(const Point3f& /*ref*/, const SurfaceInteraction& /*lightHit*/, const EmitterContext& /*ctx*/) const {
         return 0.f;
     }
@@ -37,9 +45,7 @@ struct SpotLightEmitter{
         Vector3f wi = d / dist;
         
         float cosTheta = clamp(dot(axis, -wi), -1.f, 1.f);
-
         Vector3f n  = -wi;
-
         float pdf = 1.f;
 
         const float f = falloff(cosTheta);

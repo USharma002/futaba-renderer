@@ -14,8 +14,10 @@ enum BSDFType {
     BSDF_ID_ROUGH_PLASTIC    = 6,
     BSDF_ID_ROUGH_DIELECTRIC = 7,
     BSDF_ID_THIN_DIELECTRIC  = 8,
-    BSDF_ID_MICROFACET       = 9, 
+    BSDF_ID_MICROFACET       = 9,
     BSDF_ID_NULL             = 10,  // invisible boundary (e.g. of a participating medium)
+    BSDF_ID_DIFFUSE_TRANSMISSION = 11,
+    BSDF_ID_PRINCIPLED       = 12,
 };
 
 enum MicrofacetType {
@@ -28,7 +30,8 @@ enum MicrofacetType {
 struct Material {
     BSDFType type = BSDF_ID_DIFFUSE;
 
-    // Diffuse reflectance (diffuse, plastic, microfacet kd); tint for mirror and dielectric
+    // Diffuse reflectance (diffuse, plastic, microfacet kd); tint for mirror and dielectric.
+    // diffusetransmission: reflectance here, transmittance in specularTransmittance
     Color3f  albedo = Color3f(0.5f);
 
     // Scale on specular reflection / transmission (conductor, plastic, dielectric)
@@ -55,6 +58,17 @@ struct Material {
     float    roughTransmittance[ROUGH_TRANSMITTANCE_RES] = {};
     float    roughInternalReflectance = 0.f;
 
+    // principled (Disney): base_color in albedo, eta in intIOR
+    float    metallic       = 0.f;
+    float    roughness      = 0.5f;
+    float    anisotropic    = 0.f;
+    float    specTint       = 0.f;
+    float    specTrans      = 0.f;
+    float    sheen          = 0.f;
+    float    sheenTint      = 0.5f;
+    float    clearcoat      = 0.f;
+    float    clearcoatGloss = 0.f;
+
     // false: only the side the geometric normal points to reflects (Mitsuba's default)
     bool     twoSided = false;
 
@@ -64,6 +78,14 @@ struct Material {
     int      normalTex   = -1;   // tangent-space normal map (rgb in [0, 1], raw)
     int      bumpTex     = -1;   // height map
     float    bumpScale   = 1.f;
+    int      transmissionTex = -1;   // specularTransmittance
+    int      alphaTex        = -1;   // isotropic alpha, replaces alphaU and alphaV
+
+    // mask: probability that a ray stops at the surface
+    float    opacity    = 1.f;
+    int      opacityTex = -1;
+
+    HD bool hasMask() const { return opacityTex >= 0 || opacity < 1.f; }
 
     HD Material() {}
 

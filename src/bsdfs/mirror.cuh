@@ -30,7 +30,7 @@ struct Mirror {
         bs.wi = Frame::reflect(wo);
         bs.pdf = 1.0f;
         bs.flags = BXDF_SPECULAR_REFLECTION;
-        
+
         if(Frame::cos_theta(wo) <= 0) bs.pdf = 0.0f;
 
         return Color3f(albedo);

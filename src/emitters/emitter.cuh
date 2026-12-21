@@ -51,6 +51,27 @@ struct Emitter {
         }
     }
 
+    HD float luminance(const EmitterContext& ctx) const {
+        switch (type) {
+            case EmitterType::Area:   return area.luminance(ctx);
+            case EmitterType::Envmap: return envmap.luminance(ctx);
+            case EmitterType::Point:  return point.luminance(ctx);
+            case EmitterType::Spot:   return spot.luminance(ctx);
+            default:                  return 0.f;
+        }
+    }
+
+    // Emitted flux, for choosing lights in proportion to their power
+    HD float power(const EmitterContext& ctx) const {
+        switch (type) {
+            case EmitterType::Area:   return area.power(ctx);
+            case EmitterType::Envmap: return envmap.power(ctx);
+            case EmitterType::Point:  return point.power(ctx);
+            case EmitterType::Spot:   return spot.power(ctx);
+            default:                  return 0.f;
+        }
+    }
+
     HD EmitterSample sample(const Point3f& ref, const Point2f& u, const EmitterContext& ctx) const {
         switch (type) {
             case EmitterType::Area:   return area.sample(ref, u, ctx);

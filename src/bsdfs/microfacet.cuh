@@ -27,7 +27,7 @@ struct Microfacet {
 
         Vector3f wh = bs.wi + wo;
         wh = wh / length(wh);
-        float ks = 1.f - fmaxf(albedo.x, fmaxf(albedo.y, albedo.z));
+        float ks = 1.f - maxComponent(albedo);
         float F = fresnel(dot(wh, bs.wi), extIOR, intIOR);
         float denom = 4.f * Frame::cos_theta(bs.wi) * Frame::cos_theta(wo);
 
@@ -40,7 +40,7 @@ struct Microfacet {
 
         Vector3f wh = bs.wi + wo;
         wh = wh / length(wh);
-        float ks = 1.f - fmaxf(albedo.x, fmaxf(albedo.y, albedo.z));
+        float ks = 1.f - maxComponent(albedo);
         float spec = distrib.pdf(wh) / (4.f * dot(wh, bs.wi));
 
         return ks * spec + (1.f - ks) * Warp::squareToCosineHemispherePdf(bs.wi);
@@ -48,7 +48,8 @@ struct Microfacet {
 
     /// Draw a sample from the BRDF model
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& s2) const {
-        float ks = 1.f - fmaxf(albedo.x, fmaxf(albedo.y, albedo.z));
+        if (Frame::cos_theta(wo) <= 0) return 0;
+        float ks = 1.f - maxComponent(albedo);
         Point2f s = s2;
 
         if (s.x < ks) {

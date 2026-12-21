@@ -21,6 +21,37 @@ struct Path {
     HD Path(int max_d = 5, int rr_d = 5, bool use_nee = true)
         : max_depth(max_d), rr_depth(rr_d), nee(use_nee) {}
 
+    HD static bool visible(const Scene& scene, Ray ray, float dist, Sampler& sampler) {
+        if (!scene.hasPassThrough)
+            return !scene.occluded(ray, dist);
+
+        for (int i = 0; i < Scene::maxCrossings; ++i) {
+            SurfaceInteraction hit;
+            if (!scene.intersect(ray, ray.mint, dist, hit))
+                return true;
+            if (!scene.passesThrough(hit, sampler))
+                return false;
+            ray = hit.spawn_ray(ray.d);
+            dist -= hit.t + dot(ray.o - hit.p, ray.d);
+            if (dist <= 0.f)
+                return true;
+        }
+        return false;
+    }
+
+    HD static Color3f directSurface(const Scene& scene, const SurfaceInteraction& si,
+                                    const BSDF& bsdf, Sampler& sampler) {
+        const EmitterSample es = scene.sampleLight(si.p, sampler.next1D(), sampler.next2D());
+        if (!es.is_valid())
+            return Color3f(0.f);
+
+        const float w = es.isDelta ? 1.f : mis_weight(es.pdf, bsdf.pdf(si.wo, es.wi));
+        const Color3f contribution = bsdf.eval(si.wo, es.wi) * w * (es.value / es.pdf);
+        const Ray shadow = si.spawn_ray(es.wi);
+        const float dist = length(es.p - shadow.o) * (1.f - 1e-3f);
+        return visible(scene, shadow, dist, sampler) ? contribution : Color3f(0.f);
+    }
+
     /// Sample the incident radiance along a ray
     HD Color3f sample(const Ray& _ray, const Scene& scene,
                       Sampler& sampler) const
@@ -31,113 +62,66 @@ struct Path {
         Ray ray = _ray;
         int nullHits = 0;          // null boundaries crossed, not counted as bounces
 
-        // Variables saved for calculating mis weights
-        SurfaceInteraction prev_si;
-        float prev_bsdf_pdf = 1.0f;
-        bool prev_bsdf_delta = true;
+        Point3f prev_p;
+        float prev_pdf = 1.0f;
+        bool prev_delta = true;
 
-        for(int depth = 0; depth < max_depth; depth++){
-
-            // Compute a surface interaction with given ray
+        for (int depth = 0; depth < max_depth; depth++) {
             SurfaceInteraction si;
-            if(!scene.intersect(ray, ray.mint, ray.maxt, si)){
-
-                // If miss, add the contribution from envmap if any
+            if (!scene.intersect(ray, ray.mint, ray.maxt, si)) {
                 if (scene.environmentId >= 0) {
                     si.wo = -ray.d;
 
-                    // MIS, as for area lights
                     float mis_bsdf = 1.0f;
-                    if (nee && !prev_bsdf_delta)
-                        mis_bsdf = mis_weight(prev_bsdf_pdf, scene.pdfLight(scene.environmentId, prev_si.p, si));
+                    if (nee && !prev_delta)
+                        mis_bsdf = mis_weight(prev_pdf, scene.pdfLight(scene.environmentId, prev_p, si));
 
                     L = L + f * scene.evalLight(scene.environmentId, si) * mis_bsdf;
                 }
                 return L;
             }
 
-            // Direct emission
             const int emId = scene.emitterIdAt(si);
-            Color3f Le = Color3f(0.f);
-
-            if(emId >= 0){
-                float mis_bsdf = 1.0f;
-                // p_bsdf(w_bsdf) / (p_bsdf(w_bsdf) + p_light(w_bsdf))
-                if (nee && !prev_bsdf_delta){
-                    // If we used NEE in previous bounce and current bounce of bsdf is at emitter,
-                    // we have to find the probability of getting current bounce using p_light (evaluate)
-                    // we have to find the probability of getting current bounce using bsdf in last bounce (prev_bsdf_pdf)
-                    // then mix them
-
-                    // pdf if this emitter was sampled from last vertex
-                    float p_light_w_bsdf = scene.pdfLight(emId, prev_si.p, si);
-
-                    mis_bsdf = mis_weight(prev_bsdf_pdf, p_light_w_bsdf);
-                }
-
-                Le = f * scene.evalLight(emId, si) * mis_bsdf;
+            if (emId >= 0) {
+                float w = 1.f;
+                if (nee && !prev_delta)
+                    w = mis_weight(prev_pdf, scene.pdfLight(emId, prev_p, si));
+                L = L + f * scene.evalLight(emId, si) * w;
             }
 
-            // Get the BSDF of the current surface
-            const BSDF bsdf = scene.bsdf(si);
-
-            // If it is a NULL bsdf, skip through it (at most 64 times!)
-            if (bsdf.type == BSDF_ID_NULL && nullHits++ < 64) {
+            if (scene.passesThrough(si, sampler)) {
+                if (++nullHits > Scene::maxCrossings)
+                    break;
                 ray = si.spawn_ray(ray.d);
                 --depth;
                 continue;
             }
 
-            // BSDF sampling
+            if (depth + 1 == max_depth)
+                break;
+
+            const BSDF bsdf = scene.bsdf(si);
             BSDFSample bs;
-            Color3f weight = bsdf.sample(si.wo, bs, sampler.next2D());
+            const Color3f weight = bsdf.sample(si.wo, bs, sampler.next2D());
+            if (nee && bsdf.flags().isNonSpecular())
+                L = L + f * directSurface(scene, si, bsdf, sampler);
 
-            // Direct Light Sampling
-            Color3f L_dir = Color3f(0.f);
+            if (!bs.is_valid())
+                break;
 
-            // If NEE is enabled and bsdf flag is not specular
-            if (nee && bsdf.flags().isNonSpecular()){
-                // sample an emitter
-                EmitterSample es = scene.sampleLight(si.p, sampler.next1D(), sampler.next2D());
-
-                Color3f emitterRadiance = Color3f(0.f);
-
-                // check the visibility
-                const Ray shadowRay = si.spawn_ray(es.wi);
-                if (es.is_valid() && !scene.occluded(shadowRay, length(es.p - shadowRay.o) * (1 - 1e-3f))){
-                    emitterRadiance = es.value / es.pdf;
-                }
-
-                // add contribution of current emitter to bsdf
-                Color3f bsdf_value_em  = bsdf.eval(si.wo, es.wi);
-
-                // If we use NEE now, then this means
-                // we have to find the probability of getting the direction using p_light (which is in es.pdf)
-                // and have to find the probability of getting the direction using bsdf (bsdf.pdf on light dir)
-                // p_light(w_light) / (p_light(w_light) + p_bsdf(w_light))
-                float mis_em = es.isDelta ? 1.f : mis_weight(es.pdf, bsdf.pdf(si.wo, es.wi));
-
-                L_dir = f * bsdf_value_em  * mis_em * emitterRadiance;
-            }
-
-            // Update loop variables based on current interaction
-            L = L + Le + L_dir;
             f = f * weight;
             ior = ior * bs.eta;
 
-            // Information about the current vertex needed by the next iteration
-            prev_bsdf_delta = bs.isSpecular();
-            prev_bsdf_pdf = bs.pdf;
-            prev_si = si;
-
-            if(!bs.is_valid()) break;
+            prev_delta = bs.isSpecular();
+            prev_pdf = bs.pdf;
+            prev_p = si.p;
 
             ray = si.spawn_ray(bs.wi);
 
-            // Russian Roulette Stopping criterion
-            if(depth >= rr_depth){
-                float rr_prob = fminf(fmaxf(f.x, fmaxf(f.y, f.z)) / (ior * ior), 0.95f);
-                if( rr_prob <= sampler.next1D()) break;
+            if (depth >= rr_depth) {
+                float rr_prob = fminf(maxComponent(f) / (ior * ior), 0.95f);
+                if (rr_prob <= sampler.next1D())
+                    break;
                 f = f / rr_prob;
             }
         }

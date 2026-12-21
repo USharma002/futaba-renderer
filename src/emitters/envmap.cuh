@@ -61,12 +61,24 @@ struct EnvmapEmitter {
     }
 
     HD Color3f radiance(const Point2f& uv, const EmitterContext& ctx) const {
-        return scale * evalTexture(ctx.textures[textureId], ctx.texels, uv);
+        // Keep v within the first and last row centres so filtering does not wrap across the poles
+        const Texture& tex = ctx.textures[textureId];
+        const float halfRow = 0.5f / tex.height;
+        const float v = clamp(uv.y, halfRow, 1.f - halfRow);
+        return scale * evalTexture(tex, ctx.texels, Point2f(uv.x, v));
     }
 
     // si.wo points back along the ray, so the ray looked towards -si.wo
     HD Color3f eval(const SurfaceInteraction& si, const EmitterContext& ctx) const {
         return radiance(directionToUV(-si.wo), ctx);
+    }
+
+    HD float luminance(const EmitterContext& ctx) const {
+        return getLuminance(scale * ctx.textures[textureId].mean);
+    }
+
+    HD float power(const EmitterContext& ctx) const {
+        return 4.f * (float)M_PI * (float)M_PI * sceneRadius * sceneRadius * luminance(ctx);
     }
 
     // The position does not matter, only the direction

@@ -60,6 +60,7 @@ struct RoughDielectric {
         bool reflect = s.x < pR;
         s.x = reflect ? s.x / pR : (s.x - pR) / (1.f - pR);
         Vector3f wm = sampleDistrib(wo).sampleNormal(s);
+        if (dot(wo, wm) * cosO <= 0.f) return 0;
 
         if (reflect) {
             bs.wi = wm * (2.f * dot(wo, wm)) - wo;
@@ -81,7 +82,7 @@ struct RoughDielectric {
     }
 
     HD float probR(const Vector3f& wo) const {
-        return fminf(fmaxf(fresnel(Frame::cos_theta(wo), extIOR, intIOR), 0.05f), 0.95f);
+        return clamp(fresnel(Frame::cos_theta(wo), extIOR, intIOR), 0.05f, 0.95f);
     }
 
     /// Walter's trick: a slightly wider lobe for sampling lowers the weights

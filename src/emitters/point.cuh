@@ -17,6 +17,14 @@ struct PointLightEmitter{
         return Color3f(0.f);
     }
 
+    HD float luminance(const EmitterContext& /*ctx*/) const {
+        return getLuminance(intensity);
+    }
+
+    HD float power(const EmitterContext& ctx) const {
+        return 4.f * (float)M_PI * luminance(ctx);
+    }
+
     HD float pdf(const Point3f& /*ref*/, const SurfaceInteraction& /*lightHit*/, const EmitterContext& /*ctx*/) const {
         return 0.f;
     }

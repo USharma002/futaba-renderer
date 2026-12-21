@@ -88,7 +88,7 @@ struct RoughPlastic {
     }
 
     HD float lookup(float cosTheta) const {
-        float x = fminf(fmaxf(cosTheta, 0.f), 1.f) * (ROUGH_TRANSMITTANCE_RES - 1);
+        float x = clamp(cosTheta, 0.f, 1.f) * (ROUGH_TRANSMITTANCE_RES - 1);
         int i = (int)x;
         if (i > ROUGH_TRANSMITTANCE_RES - 2) i = ROUGH_TRANSMITTANCE_RES - 2;
         return transmittance[i] + (x - i) * (transmittance[i + 1] - transmittance[i]);

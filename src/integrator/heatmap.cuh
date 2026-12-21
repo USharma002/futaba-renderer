@@ -9,9 +9,9 @@ namespace futaba {
 struct Heatmap {
     float max_visits;
 
-    HD Heatmap(float max_v = 200.f) : max_visits(max_v) {}
+    HD Heatmap(float max_v = 2000.f) : max_visits(max_v) {}
 
-    /// Color the pixel by the software BVH nodes its primary ray visits
+    /// Color the pixel by the software BVH nodes its primary ray visits, on a log scale
     __device__ Color3f sample(const Ray& ray, const Scene& scene,
                               Sampler& sampler) const
     {
@@ -20,7 +20,7 @@ struct Heatmap {
 
         scene.intersectBVH(ray, si, &stats);
         
-        return custom_colormap((float)stats.nodeVisits / max_visits);
+        return custom_colormap(log1pf((float)stats.nodeVisits) / log1pf(max_visits));
     }
 
     HD Color3f custom_colormap(float t) const {

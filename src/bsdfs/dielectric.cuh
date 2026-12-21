@@ -39,7 +39,8 @@ struct Dielectric {
             bs.flags = BXDF_SPECULAR_REFLECTION;
         }else{
             float eta = cosO > 0 ? extIOR / intIOR : intIOR / extIOR;
-            Frame::refract(wo, eta, bs.wi);
+            if (!Frame::refract(wo, eta, bs.wi))
+                return Color3f(0.f);
             bs.pdf = 1 - F;
             bs.eta = eta;
             bs.flags = BXDF_SPECULAR_TRANSMISSION;

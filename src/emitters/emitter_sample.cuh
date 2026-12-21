@@ -11,7 +11,7 @@
 namespace futaba{
 
 struct EmitterContext {
-    const Triangle*               triangles;    // object space triangles
+    MeshBuffers                   buffers;      // object space vertices and faces
     const Mesh*                   meshes;       // Mesh object pointing to triangles
     const MeshInstance*           instances;    // Instance defining the Instance properties
     const Texture*                textures;     // Texture list

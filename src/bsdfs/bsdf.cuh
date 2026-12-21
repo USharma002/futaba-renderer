@@ -15,6 +15,8 @@
 #include "rough_plastic.cuh"
 #include "conductor.cuh"
 #include "null_bsdf.cuh"
+#include "diffuse_transmission.cuh"
+#include "principled.cuh"
 
 namespace futaba {
 
@@ -29,6 +31,9 @@ struct BSDF {
 
     Color3f         albedo;
     Color3f         specularReflectance;
+    Color3f         specularTransmittance = Color3f(1.f);
+    float           alphaU = 0.1f;
+    float           alphaV = 0.1f;
 
     // Samples wi for the given wo. Returns f * |cos theta_i| / pdf; bs.wi is in world space.
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& u) const {
@@ -52,13 +57,13 @@ struct BSDF {
             }
             case BSDF_ID_MICROFACET: {
                 Microfacet microfacet(albedo, m.intIOR, m.extIOR,
-                                      MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                      MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 weight = microfacet.sample(woLocal, bs, u);
                 break;
             }
             case BSDF_ID_ROUGH_DIELECTRIC: {
                 RoughDielectric roughDielectric(albedo, m.intIOR, m.extIOR,
-                                                MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                                MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 weight = roughDielectric.sample(woLocal, bs, u);
                 break;
             }
@@ -74,13 +79,13 @@ struct BSDF {
             }
             case BSDF_ID_ROUGH_CONDUCTOR: {
                 RoughConductor roughConductor(m.eta / m.extIOR, m.k / m.extIOR, specularReflectance,
-                                              MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                              MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 weight = roughConductor.sample(woLocal, bs, u);
                 break;
             }
             case BSDF_ID_ROUGH_PLASTIC: {
                 RoughPlastic roughPlastic(albedo, specularReflectance, m.intIOR, m.extIOR, m.nonlinear,
-                                          MicrofacetDistribution(m.distribution, m.alphaU, m.alphaU),
+                                          MicrofacetDistribution(m.distribution, alphaU, alphaU),
                                           m.roughTransmittance, m.roughInternalReflectance);
                 weight = roughPlastic.sample(woLocal, bs, u);
                 break;
@@ -95,6 +100,16 @@ struct BSDF {
                 weight = nullBsdf.sample(woLocal, bs, u);
                 break;
             }
+            case BSDF_ID_DIFFUSE_TRANSMISSION: {
+                DiffuseTransmission diffuseTransmission(albedo, specularTransmittance);
+                weight = diffuseTransmission.sample(woLocal, bs, u);
+                break;
+            }
+            case BSDF_ID_PRINCIPLED: {
+                Principled principled(albedo, m);
+                weight = principled.sample(woLocal, bs, u);
+                break;
+            }
             default: {
                 Diffuse diffuse(albedo);
                 weight = diffuse.sample(woLocal, bs, u);
@@ -102,6 +117,11 @@ struct BSDF {
             }
         }
 
+        if (type == BSDF_ID_DIELECTRIC || type == BSDF_ID_THIN_DIELECTRIC || type == BSDF_ID_ROUGH_DIELECTRIC) {
+            const Color3f tint = bs.isTransmission() ? specularTransmittance : specularReflectance;
+            weight = weight * tint;
+            bs.value = bs.value * tint;
+        }
         if (flip) bs.wi.z = -bs.wi.z;
         bs.wi = frame.to_world(bs.wi);
         
@@ -135,14 +155,15 @@ struct BSDF {
             }
             case BSDF_ID_MICROFACET: {
                 Microfacet microfacet(albedo, m.intIOR, m.extIOR,
-                                      MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                      MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 f = microfacet.eval(woLocal, bs);
                 break;
             }
             case BSDF_ID_ROUGH_DIELECTRIC: {
                 RoughDielectric roughDielectric(albedo, m.intIOR, m.extIOR,
-                                                MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                                MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 f = roughDielectric.eval(woLocal, bs);
+                f = f * (woLocal.z * bs.wi.z < 0.f ? specularTransmittance : specularReflectance);
                 break;
             }
             case BSDF_ID_THIN_DIELECTRIC: {
@@ -157,13 +178,13 @@ struct BSDF {
             }
             case BSDF_ID_ROUGH_CONDUCTOR: {
                 RoughConductor roughConductor(m.eta / m.extIOR, m.k / m.extIOR, specularReflectance,
-                                              MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                              MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 f = roughConductor.eval(woLocal, bs);
                 break;
             }
             case BSDF_ID_ROUGH_PLASTIC: {
                 RoughPlastic roughPlastic(albedo, specularReflectance, m.intIOR, m.extIOR, m.nonlinear,
-                                          MicrofacetDistribution(m.distribution, m.alphaU, m.alphaU),
+                                          MicrofacetDistribution(m.distribution, alphaU, alphaU),
                                           m.roughTransmittance, m.roughInternalReflectance);
                 f = roughPlastic.eval(woLocal, bs);
                 break;
@@ -176,6 +197,16 @@ struct BSDF {
             case BSDF_ID_NULL: {
                 NullBSDF nullBsdf;
                 f = nullBsdf.eval(woLocal, bs);
+                break;
+            }
+            case BSDF_ID_DIFFUSE_TRANSMISSION: {
+                DiffuseTransmission diffuseTransmission(albedo, specularTransmittance);
+                f = diffuseTransmission.eval(woLocal, bs);
+                break;
+            }
+            case BSDF_ID_PRINCIPLED: {
+                Principled principled(albedo, m);
+                f = principled.eval(woLocal, bs);
                 break;
             }
             default: {
@@ -212,12 +243,12 @@ struct BSDF {
             }
             case BSDF_ID_MICROFACET: {
                 Microfacet microfacet(albedo, m.intIOR, m.extIOR,
-                                      MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                      MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 return microfacet.pdf(woLocal, bs);
             }
             case BSDF_ID_ROUGH_DIELECTRIC: {
                 RoughDielectric roughDielectric(albedo, m.intIOR, m.extIOR,
-                                                MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                                MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 return roughDielectric.pdf(woLocal, bs);
             }
             case BSDF_ID_THIN_DIELECTRIC: {
@@ -230,12 +261,12 @@ struct BSDF {
             }
             case BSDF_ID_ROUGH_CONDUCTOR: {
                 RoughConductor roughConductor(m.eta / m.extIOR, m.k / m.extIOR, specularReflectance,
-                                              MicrofacetDistribution(m.distribution, m.alphaU, m.alphaV));
+                                              MicrofacetDistribution(m.distribution, alphaU, alphaV));
                 return roughConductor.pdf(woLocal, bs);
             }
             case BSDF_ID_ROUGH_PLASTIC: {
                 RoughPlastic roughPlastic(albedo, specularReflectance, m.intIOR, m.extIOR, m.nonlinear,
-                                          MicrofacetDistribution(m.distribution, m.alphaU, m.alphaU),
+                                          MicrofacetDistribution(m.distribution, alphaU, alphaU),
                                           m.roughTransmittance, m.roughInternalReflectance);
                 return roughPlastic.pdf(woLocal, bs);
             }
@@ -246,6 +277,14 @@ struct BSDF {
             case BSDF_ID_NULL: {
                 NullBSDF nullBsdf;
                 return nullBsdf.pdf(woLocal, bs);
+            }
+            case BSDF_ID_DIFFUSE_TRANSMISSION: {
+                DiffuseTransmission diffuseTransmission(albedo, specularTransmittance);
+                return diffuseTransmission.pdf(woLocal, bs);
+            }
+            case BSDF_ID_PRINCIPLED: {
+                Principled principled(albedo, m);
+                return principled.pdf(woLocal, bs);
             }
             default: {
                 Diffuse diffuse(albedo);
@@ -267,7 +306,10 @@ struct BSDF {
             case BSDF_ID_ROUGH_CONDUCTOR:  return BXDF_GLOSSY_REFLECTION;
             case BSDF_ID_ROUGH_PLASTIC:    return BXDF_GLOSSY_REFLECTION | BXDF_DIFFUSE_REFLECTION;
             case BSDF_ID_NULL:             return BXDF_SPECULAR_TRANSMISSION;
-            default:                       return BXDF_DIFFUSE_REFLECTION;
+            case BSDF_ID_DIFFUSE_TRANSMISSION:
+                                           return BXDF_DIFFUSE_REFLECTION | BXDF_DIFFUSE_TRANSMISSION;
+            case BSDF_ID_PRINCIPLED:       return BXDF_DIFFUSE_REFLECTION | BXDF_GLOSSY_REFLECTION | BXDF_GLOSSY_TRANSMISSION;
+            default:                      return BXDF_DIFFUSE_REFLECTION;
         }
     }
 };

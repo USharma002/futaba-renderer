@@ -36,7 +36,7 @@ struct Diffuse {
         bs.pdf = pdf(wo, bs);
         bs.value = eval(wo, bs);
 
-        return bs.value * Frame::cos_theta(bs.wi)/ bs.pdf;
+        return bs.pdf > 0.f ? albedo : Color3f(0.f);
     }
 };
 

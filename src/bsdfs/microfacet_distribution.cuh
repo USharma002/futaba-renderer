@@ -15,7 +15,7 @@ struct MicrofacetDistribution {
 
     HD MicrofacetDistribution() {}
     HD MicrofacetDistribution(MicrofacetType type, float alphaU, float alphaV)
-        : type(type), alphaU(alphaU), alphaV(alphaV) {}
+        : type(type), alphaU(fmaxf(alphaU, 1e-3f)), alphaV(fmaxf(alphaV, 1e-3f)) {}
 
     /// Density of sampleNormal() per unit solid angle, D(wh) * cos(theta_h)
     HD float pdf(const Vector3f& wh) const {
