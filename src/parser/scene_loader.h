@@ -22,17 +22,21 @@ struct LensEffects {
 };
 
 struct LoadedScene {
-    std::vector<Triangle>      triangles;   // object space, grouped by mesh
-    std::vector<Mesh>          meshes;      // geometry only: triangleStart, triangleCount
+    std::vector<Point3f>       vertexPositions;   // object space, grouped by mesh
+    std::vector<Vector3f>      vertexNormals;     // one per vertex; zero for meshes without normals
+    std::vector<Point2f>       vertexTexcoords;   // one per vertex; zero for meshes without texcoords
+    std::vector<Vector3i>      faces;             // vertex indices local to the mesh
+    std::vector<Mesh>          meshes;      // ranges of vertices and faces
     std::vector<MeshInstance>  instances;   // placed meshes; every shape is one
     std::vector<Material>      materials;   // indexed by MeshInstance::materialId
     std::vector<Emitter>       emitters;    // indexed by MeshInstance::emitterId
-    std::vector<Medium>        media;       // indexed by MeshInstance::medium and cameraMedium
+    std::vector<Medium>        media;       // indexed by MeshInstance::medium
+    std::vector<float>         densities;   // voxels of all grid media (see DensityGrid)
+    std::vector<Color3f>       blackbody;   // colour tables of emissive grid media (see BlackbodyEmission)
     std::vector<Texture>       textures;    // indexed by Material::*Tex and Emitter::textureId
     std::vector<uint32_t>      texels;      // bitmap pixels of all textures (see TexelFormat)
-    
-    int                        environmentId = -1;
-    int                        cameraMedium  = -1;
+
+    int                       environmentId = -1;
 
     bool     hasCamera = false;
     Point3f  camOrigin;
@@ -42,30 +46,37 @@ struct LoadedScene {
     float    camAperture      = 0.f;  // thin lens radius; 0 is a pinhole
     float    camFocusDistance = 1.f;
     LensEffects camLensEffects;
-    
+
     int      filmWidth  = 768;
     int      filmHeight = 576;
 
     int         sampleCount = 0;   // <sampler> sample_count; 0 if not given
     int         maxDepth    = 0;   // <integrator> max_depth; -1 is unlimited, 0 if not given
-    
+
     std::string integrator;        // <integrator> type, e.g. "path"; empty if not given
 
     std::vector<std::string> warnings;
 
     // Triangles in the world: each instance counts its mesh's triangles again.
-    // triangles.size() is how many are stored.
+    // faces.size() is how many are stored.
     size_t renderedTriangleCount() const {
         size_t count = 0;
         for (const MeshInstance& inst : instances)
-            count += meshes[inst.meshId].triangleCount;
+            count += meshes[inst.meshId].faceCount;
         return count;
+    }
+
+    MeshBuffers meshBuffers() const {
+        return MeshBuffers{ vertexPositions.data(), vertexNormals.data(), vertexTexcoords.data(), faces.data() };
     }
 
     void upload(Scene& scene) const;
 };
 
 bool loadScene(const std::string& xmlPath, LoadedScene& out, std::string& error);
+
+AABB  computeSceneBounds(const LoadedScene& s);
+float computeSceneRadius(const LoadedScene& s);
 
 // Prints a summary of the loaded scene and its warnings to stdout.
 void printSceneInfo(const LoadedScene& scene, const std::string& xmlPath, double loadMs);

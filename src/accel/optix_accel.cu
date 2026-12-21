@@ -71,39 +71,32 @@ void* buildAccel(const OptixBuildInput& input, OptixTraversableHandle& handle) {
     return (void*)d_output;
 }
 
-// GAS over a mesh's triangles in object space. Primitive indices are local to the mesh.
-void* buildGAS(const Triangle* tris, uint32_t triCount, OptixTraversableHandle& handle) {
-    std::vector<float3> vertices(3 * (size_t)triCount);
-    for (uint32_t i = 0; i < triCount; ++i) {
-        vertices[3 * i + 0] = make_float3(tris[i].p0.x, tris[i].p0.y, tris[i].p0.z);
-        vertices[3 * i + 1] = make_float3(tris[i].p1.x, tris[i].p1.y, tris[i].p1.z);
-        vertices[3 * i + 2] = make_float3(tris[i].p2.x, tris[i].p2.y, tris[i].p2.z);
-    }
-
-    CUdeviceptr d_vertices = 0;
-    CUDA_CHECK(cudaMalloc((void**)&d_vertices, vertices.size() * sizeof(float3)));
-    CUDA_CHECK(cudaMemcpy((void*)d_vertices, vertices.data(), vertices.size() * sizeof(float3),
-                          cudaMemcpyHostToDevice));
-
+// GAS over a mesh's faces in object space, read straight from the scene's device arrays.
+// Primitive indices are local to the mesh.
+void* buildGAS(const Point3f* vertexPositions, const Vector3i* faces, const Mesh& mesh,
+               OptixTraversableHandle& handle) {
+    CUdeviceptr vertices = (CUdeviceptr)(vertexPositions + mesh.vertexOffset);
     const unsigned int geometryFlags = OPTIX_GEOMETRY_FLAG_DISABLE_ANYHIT;
 
     OptixBuildInput input = {};
     input.type                              = OPTIX_BUILD_INPUT_TYPE_TRIANGLES;
     input.triangleArray.vertexFormat        = OPTIX_VERTEX_FORMAT_FLOAT3;
-    input.triangleArray.vertexStrideInBytes = sizeof(float3);
-    input.triangleArray.numVertices         = (unsigned int)vertices.size();
-    input.triangleArray.vertexBuffers       = &d_vertices;
+    input.triangleArray.vertexStrideInBytes = sizeof(Point3f);
+    input.triangleArray.numVertices         = mesh.vertexCount;
+    input.triangleArray.vertexBuffers       = &vertices;
+    input.triangleArray.indexFormat         = OPTIX_INDICES_FORMAT_UNSIGNED_INT3;
+    input.triangleArray.indexStrideInBytes  = sizeof(Vector3i);
+    input.triangleArray.numIndexTriplets    = mesh.faceCount;
+    input.triangleArray.indexBuffer         = (CUdeviceptr)(faces + mesh.faceOffset);
     input.triangleArray.flags               = &geometryFlags;
     input.triangleArray.numSbtRecords       = 1;
 
-    void* gas = buildAccel(input, handle);
-    CUDA_CHECK(cudaFree((void*)d_vertices));
-    return gas;
+    return buildAccel(input, handle);
 }
 
 } // namespace
 
-void OptixAccel::build(const Triangle* tris, const Mesh* meshes, uint32_t meshCount,
+void OptixAccel::build(const Point3f* vertexPositions, const Vector3i* faces, const Mesh* meshes, uint32_t meshCount,
                        const MeshInstance* instances, uint32_t instanceCount) {
     release();
     if (meshCount == 0 || instanceCount == 0)
@@ -113,8 +106,8 @@ void OptixAccel::build(const Triangle* tris, const Mesh* meshes, uint32_t meshCo
     gas      = new void*[meshCount]();
     std::vector<OptixTraversableHandle> gasHandles(meshCount, 0);
     for (uint32_t m = 0; m < meshCount; ++m) {
-        if (meshes[m].triangleCount > 0)
-            gas[m] = buildGAS(&tris[meshes[m].triangleStart], meshes[m].triangleCount, gasHandles[m]);
+        if (meshes[m].faceCount > 0)
+            gas[m] = buildGAS(vertexPositions, faces, meshes[m], gasHandles[m]);
     }
 
     // instanceId is the index into Scene::instances; toWorld's top three rows are OptiX's 3x4 transform

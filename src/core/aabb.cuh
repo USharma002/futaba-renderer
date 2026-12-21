@@ -23,6 +23,25 @@ struct AABB {
         max.z = fmaxf(max.z, v.z);
     }
 
+    void expand(const AABB& box) {
+        expand(box.min);
+        expand(box.max);
+    }
+
+    bool isEmpty() const { return min.x > max.x; }
+
+    Point3f centroid() const { return (min + max) * 0.5f; }
+
+    // Box around the eight corners moved by M
+    AABB transformed(const Matrix4f& M) const {
+        AABB box;
+        if (isEmpty())
+            return box;
+        for (int c = 0; c < 8; ++c)
+            box.expand(M * Point3f((*this)[c & 1].x, (*this)[(c >> 1) & 1].y, (*this)[(c >> 2) & 1].z));
+        return box;
+    }
+
     // Slab test: does the ray hit the box between ray.mint and ray.maxt?
     HD bool intersect(const Ray& ray, float tMin, float tMax) const {
         for (int a = 0; a < 3; a++) {

@@ -119,6 +119,14 @@ struct Triangle {
         return 0.5f * length(cross(p1 - p0, p2 - p0));
     }
 
+    // Surface area after toWorld
+    HD float area(const Matrix4f& toWorld) const {
+        const Point3f w0 = toWorld * p0;
+        const Point3f w1 = toWorld * p1;
+        const Point3f w2 = toWorld * p2;
+        return 0.5f * length(cross(w1 - w0, w2 - w0));
+    }
+
     // Geometric normal (unit length, follows the winding p0 -> p1 -> p2)
     HD Normal3f normal() const {
         return normalize(cross(p1 - p0, p2 - p0));

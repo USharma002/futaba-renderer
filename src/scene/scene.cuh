@@ -13,8 +13,11 @@
 #include "instance.cuh"
 #include "optix_accel.cuh"
 #include "bvh.cuh"
+#include "sampler.cuh"
 #include "texture.cuh"
 #include "triangle.cuh"
+
+#include "light_sampler.cuh"
 
 namespace futaba {
 
@@ -22,11 +25,15 @@ namespace futaba {
 // to kernels by value, while set*() and clear() run on the CPU.
 struct Scene {
 
-    // Triangles in object space, grouped by mesh
-    Triangle*   triangles     = nullptr;
-    uint32_t    triangleCount = 0;
+    // Vertices and faces in object space, grouped by mesh
+    Point3f*    vertexPositions = nullptr;
+    Vector3f*   vertexNormals   = nullptr;
+    Point2f*    vertexTexcoords = nullptr;
+    uint32_t    vertexCount     = 0;
+    Vector3i*   faces           = nullptr;
+    uint32_t    faceCount       = 0;
 
-    // Each mesh is a range (triangleStart, triangleCount) of triangles
+    // Each mesh is a range of vertices and a range of faces
     Mesh*       meshes        = nullptr;
     uint32_t    meshCount     = 0;
 
@@ -41,16 +48,20 @@ struct Scene {
 
     Material*   materials     = nullptr;
     uint32_t    materialCount = 0;
+    bool        hasPassThrough = false;   // some material is null or masked
+
+    // Surfaces a ray may pass straight through (null interfaces, masks, medium boundaries)
+    static constexpr int maxCrossings = 256;
 
     Emitter*    emitters      = nullptr;
     uint32_t    emitterCount  = 0;
 
     Medium*     media         = nullptr;
     uint32_t    mediumCount   = 0;
-    int         cameraMedium  = -1;
+    Color3f*    blackbody     = nullptr;   // colour tables of emissive grid media (see BlackbodyEmission)
 
     // Which light NEE picks, and which envmap pixel
-    DiscreteDistribution1D emitterDist;
+    LightSampler lightSampler;
     DiscreteDistribution2D envmapDist;
 
     // Index into emitters of the environment light (envmap or constant), or -1
@@ -84,6 +95,18 @@ struct Scene {
 
     HD Color3f texture(int textureId, const Point2f& uv) const {
         return evalTexture(textures[textureId], texels, uv);
+    }
+
+    // Null surfaces always let the ray through. As in Mitsuba's mask, a masked surface lets it
+    // through with probability 1 - opacity, and otherwise scatters with the wrapped BSDF.
+    HD bool passesThrough(const SurfaceInteraction& si, Sampler& sampler) const {
+        const Material& m = material(si);
+        if (m.type == BSDF_ID_NULL)
+            return true;
+        if (!m.hasMask())
+            return false;
+        const float opacity = m.opacityTex >= 0 ? texture(m.opacityTex, si.uv).x : m.opacity;
+        return sampler.next1D() >= opacity;
     }
 
     // Diffuse reflectance (or tint) of the hit's material at si.uv
@@ -123,8 +146,10 @@ struct Scene {
             const Texture& t = textures[m.bumpTex];
 
             // One texel as a step in uv, so the differences below sample neighbouring texels
-            const float du = t.width  > 0 ? 1.f / (t.width  * fabsf(t.uvScale.x)) : 1e-3f;
-            const float dv = t.height > 0 ? 1.f / (t.height * fabsf(t.uvScale.y)) : 1e-3f;
+            const float uRate = sqrtf(Sqr(t.width * t.uvScale.x) + Sqr(t.height * t.uvCross.y));
+            const float vRate = sqrtf(Sqr(t.width * t.uvCross.x) + Sqr(t.height * t.uvScale.y));
+            const float du = uRate > 0.f ? 1.f / uRate : 1e-3f;
+            const float dv = vRate > 0.f ? 1.f / vRate : 1e-3f;
 
             // Slope of the height map along u and along v
             const float dhdu = (getLuminance(texture(m.bumpTex, Point2f(si.uv.x + du, si.uv.y))) -
@@ -151,6 +176,14 @@ struct Scene {
         b.material            = &m;
         b.albedo              = albedo(si);
         b.specularReflectance = specular(si);
+
+        b.specularTransmittance = m.transmissionTex >= 0 ? texture(m.transmissionTex, si.uv) : m.specularTransmittance;
+        b.alphaU = m.alphaTex >= 0 ? texture(m.alphaTex, si.uv).x : m.alphaU;
+        b.alphaV = m.alphaTex >= 0 ? b.alphaU : m.alphaV;
+
+        // With equal IORs refraction goes straight through, which the rough model cannot sample
+        if (m.type == BSDF_ID_ROUGH_DIELECTRIC && m.intIOR == m.extIOR)
+            b.type = BSDF_ID_DIELECTRIC;
         return b;
     }
 
@@ -165,8 +198,12 @@ struct Scene {
         return id;
     }
 
+    HD MeshBuffers meshBuffers() const {
+        return MeshBuffers{ vertexPositions, vertexNormals, vertexTexcoords, faces };
+    }
+
     HD EmitterContext emitterContext() const {
-        return EmitterContext{ triangles, meshes, instances, textures, texels, &envmapDist };
+        return EmitterContext{ meshBuffers(), meshes, instances, textures, texels, &envmapDist };
     }
 
     // Radiance emitted by light id at the hit point si
@@ -177,31 +214,33 @@ struct Scene {
     // Solid-angle pdf that sampleLight from ref picks the light point si
     HD float pdfLight(int id, const Point3f& ref, const SurfaceInteraction& si) const {
         // p(emitter) * p(y | emitter)
-        return emitterDist.pmf(id) * emitters[id].pdf(ref, si, emitterContext());
+        return lightSampler.pmf(id) * emitters[id].pdf(ref, si, emitterContext());
     }
 
     HD EmitterSample sampleLight(const Point3f& ref, float u1, const Point2f& u2) const {
-        if (emitterDist.count == 0) return EmitterSample{};
+        const LightSample ls = lightSampler.sample(u1);
+        if (ls.pmf <= 0.f) return EmitterSample{};
 
-        float pmf;
-        uint32_t emitterId = emitterDist.sample(u1, pmf);
-        if (pmf <= 0.f) return EmitterSample{};
-
-        EmitterSample ls = emitters[emitterId].sample(ref, u2, emitterContext());
-
-        // p(emitter) * p(y | emitter)
-        ls.pdf = pmf * ls.pdf;
-        return ls;
+        EmitterSample es = emitters[ls.emitterId].sample(ref, u2, emitterContext());
+        es.pdf = ls.pmf * es.pdf;
+        return es;
     }
 
-    void setTriangles(const Triangle* data, uint32_t count) {
-        upload(triangles, data, count);
-        triangleCount = count;
+    void setGeometry(const MeshBuffers& host, uint32_t vertices, uint32_t faceTotal) {
+        upload(vertexPositions, host.vertexPositions, vertices);
+        upload(vertexNormals, host.vertexNormals, vertices);
+        upload(vertexTexcoords, host.vertexTexcoords, vertices);
+        vertexCount = vertices;
+        upload(faces, host.faces, faceTotal);
+        faceCount = faceTotal;
     }
 
     void setMaterials(const Material* data, uint32_t count) {
         upload(materials, data, count);
         materialCount = count;
+        hasPassThrough = false;
+        for (uint32_t i = 0; i < count; ++i)
+            hasPassThrough |= data[i].type == BSDF_ID_NULL || data[i].hasMask();
     }
 
     void setMeshes(const Mesh* data, uint32_t count) {
@@ -229,14 +268,34 @@ struct Scene {
         tlas.nodeCount = host.nodeCount;
     }
 
-    void setMedia(const Medium* data, uint32_t count) {
-        upload(media, data, count);
+    // Grid media get their density and majorant textures here; voxels holds the densities of every grid
+    void setMedia(const Medium* data, uint32_t count, const float* voxels,
+                  const Color3f* blackbodyColours, uint32_t blackbodyCount) {
+        upload(blackbody, blackbodyColours, blackbodyCount);
+
+        std::vector<Medium> withTextures(data, data + count);
+        for (Medium& medium : withTextures) {
+            if (medium.type != MEDIUM_ID_GRID)
+                continue;
+            const float* gridVoxels = voxels + medium.grid.offset;
+            medium.grid.texture = createGridTexture(gridVoxels, medium.grid.resolution, cudaFilterModeLinear);
+            medium.majorants    = createMajorantGrid(gridVoxels, medium.grid.resolution);
+
+            BlackbodyEmission& emission = medium.emission;
+            if (emission.enabled) {
+                emission.temperature.texture = createGridTexture(voxels + emission.temperature.offset,
+                                                                 emission.temperature.resolution, cudaFilterModeLinear);
+                emission.table = blackbody + emission.tableOffset;
+            }
+        }
+        upload(media, withTextures.data(), count);
         mediumCount = count;
     }
 
     void setEmitters(const Emitter* data, uint32_t count) {
         upload(emitters, data, count);
         emitterCount = count;
+        lightSampler.uniform.emitter_count = count;
     }
 
     void setTextures(const Texture* data, uint32_t count, const uint32_t* pixels, uint32_t pixelCount) {
@@ -246,6 +305,7 @@ struct Scene {
     }
 
     void setEmitterDistribution(const DiscreteDistribution1D& hostDist) {
+        DiscreteDistribution1D& emitterDist = lightSampler.power.emitterDist;
         emitterDist.count = hostDist.count;
         emitterDist.sum   = hostDist.sum;
         upload(emitterDist.cdf, hostDist.cdf, hostDist.count > 0 ? hostDist.count + 1 : 0);
@@ -261,8 +321,12 @@ struct Scene {
 
     void clear() {
         // Geometry
-        release(triangles);
-        triangleCount = 0;
+        release(vertexPositions);
+        release(vertexNormals);
+        release(vertexTexcoords);
+        vertexCount = 0;
+        release(faces);
+        faceCount = 0;
 
         release(meshes);
         meshCount = 0;
@@ -277,17 +341,27 @@ struct Scene {
         // Materials, lights and media
         release(materials);
         materialCount = 0;
+        hasPassThrough = false;
 
         release(emitters);
         emitterCount = 0;
 
+        std::vector<Medium> hostMedia(mediumCount);
+        if (mediumCount > 0)
+            CUDA_CHECK(cudaMemcpy(hostMedia.data(), media, mediumCount * sizeof(Medium), cudaMemcpyDeviceToHost));
+        for (const Medium& medium : hostMedia) {
+            releaseGridTexture(medium.grid.texture);
+            releaseGridTexture(medium.majorants.texture);
+            releaseGridTexture(medium.emission.temperature.texture);
+        }
         release(media);
-        mediumCount  = 0;
-        cameraMedium = -1;
+        release(blackbody);
+        mediumCount = 0;
 
         // Light sampling
-        release(emitterDist.cdf);
-        emitterDist.count = 0;
+        release(lightSampler.power.emitterDist.cdf);
+        lightSampler.power.emitterDist.count = 0;
+        lightSampler.uniform.emitter_count = 0;
 
         release(envmapDist.marginal);
         release(envmapDist.conditional);

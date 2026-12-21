@@ -97,6 +97,36 @@ inline Material make_diffuse_material(const PropertyList& props) {
     return m;
 }
 
+/// pbrt-v4: <bsdf type="diffusetransmission"> with reflectance and transmittance
+inline Material make_diffuse_transmission_material(const PropertyList& props) {
+    Material m;
+    m.type   = BSDF_ID_DIFFUSE_TRANSMISSION;
+    m.albedo = readColor(props, { "reflectance" }, Color3f(0.25f));
+    m.specularTransmittance = readColor(props, { "transmittance" }, Color3f(0.25f));
+    return m;
+}
+
+/// Mitsuba 3: <bsdf type="principled">. specular sets eta when eta is not given.
+inline Material make_principled_material(const PropertyList& props) {
+    Material m;
+    m.type           = BSDF_ID_PRINCIPLED;
+    m.albedo         = readColor(props, { "base_color" }, Color3f(0.5f));
+    m.metallic       = props.getFloat("metallic", 0.f);
+    m.roughness      = props.getFloat("roughness", 0.5f);
+    m.anisotropic    = props.getFloat("anisotropic", 0.f);
+    m.specTint       = props.getFloat("spec_tint", 0.f);
+    m.specTrans      = props.getFloat("spec_trans", 0.f);
+    m.sheen          = props.getFloat("sheen", 0.f);
+    m.sheenTint      = props.getFloat("sheen_tint", 0.5f);
+    m.clearcoat      = props.getFloat("clearcoat", 0.f);
+    m.clearcoatGloss = props.getFloat("clearcoat_gloss", 0.f);
+
+    const float specular = props.getFloat("specular", 0.5f);
+    m.intIOR = props.has("eta") ? props.getFloat("eta") : 2.f / (1.f - sqrtf(0.08f * specular)) - 1.f;
+    m.extIOR = 1.f;
+    return m;
+}
+
 inline Material make_dielectric_material(const PropertyList& props) {
     Material m;
     m.type   = BSDF_ID_DIELECTRIC;
@@ -203,6 +233,8 @@ using MaterialBuilderFn = Material (*)(const PropertyList&);
 inline const std::unordered_map<std::string, MaterialBuilderFn>& materialBuilders() {
     static const std::unordered_map<std::string, MaterialBuilderFn> builders = {
         { "diffuse",         make_diffuse_material          },
+        { "diffusetransmission", make_diffuse_transmission_material },
+        { "principled",      make_principled_material       },
         { "dielectric",      make_dielectric_material       },
         { "roughdielectric", make_rough_dielectric_material },
         { "thindielectric",  make_thin_dielectric_material  },

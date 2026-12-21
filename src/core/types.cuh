@@ -194,6 +194,10 @@ HD float clamp(float v, float lo, float hi) {
     return FAST_MAX(lo, FAST_MIN(hi, v));
 }
 
+HD float maxComponent(const Vector3f& v) {
+    return FAST_MAX(v.x, FAST_MAX(v.y, v.z));
+}
+
 HD Vector3f lerp(const Vector3f& a, const Vector3f& b, float t) {
     return a * (1.0f - t) + b * t;
 }

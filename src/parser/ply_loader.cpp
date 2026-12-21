@@ -39,22 +39,25 @@ PlyType parseType(const std::string& s) {
 }
 
 template <typename T>
-double readAs(std::istream& in) {
+double readAs(const std::vector<char>& data, size_t& cursor) {
+    if (cursor + sizeof(T) > data.size())
+        throw std::runtime_error("Unexpected end of PLY data");
     T v;
-    in.read(reinterpret_cast<char*>(&v), sizeof(T));
+    std::memcpy(&v, data.data() + cursor, sizeof(T));
+    cursor += sizeof(T);
     return (double)v;
 }
 
-double readBinary(std::istream& in, PlyType t) {
+double readBinary(const std::vector<char>& data, size_t& cursor, PlyType t) {
     switch (t) {
-        case PlyType::Int8:    return readAs<int8_t>(in);
-        case PlyType::UInt8:   return readAs<uint8_t>(in);
-        case PlyType::Int16:   return readAs<int16_t>(in);
-        case PlyType::UInt16:  return readAs<uint16_t>(in);
-        case PlyType::Int32:   return readAs<int32_t>(in);
-        case PlyType::UInt32:  return readAs<uint32_t>(in);
-        case PlyType::Float32: return readAs<float>(in);
-        default:               return readAs<double>(in);
+        case PlyType::Int8:    return readAs<int8_t>(data, cursor);
+        case PlyType::UInt8:   return readAs<uint8_t>(data, cursor);
+        case PlyType::Int16:   return readAs<int16_t>(data, cursor);
+        case PlyType::UInt16:  return readAs<uint16_t>(data, cursor);
+        case PlyType::Int32:   return readAs<int32_t>(data, cursor);
+        case PlyType::UInt32:  return readAs<uint32_t>(data, cursor);
+        case PlyType::Float32: return readAs<float>(data, cursor);
+        default:               return readAs<double>(data, cursor);
     }
 }
 
@@ -123,9 +126,30 @@ OBJMesh loadPLY(const std::string& path) {
         }
     }
 
+    std::vector<char> data;
+    size_t cursor = 0;
+    if (binary) {
+        const std::streampos dataStart = file.tellg();
+        file.seekg(0, std::ios::end);
+        data.resize((size_t)(file.tellg() - dataStart));
+        file.seekg(dataStart);
+        file.read(data.data(), (std::streamsize)data.size());
+    }
+
     OBJMesh mesh;
     std::vector<double> values;
     std::vector<int>    face;
+    for (const PlyElement& e : elements) {
+        if (e.name == "vertex") {
+            mesh.positions.reserve(e.count);
+            mesh.normals.reserve(e.count);
+            mesh.texcoords.reserve(e.count);
+        } else if (e.name == "face") {
+            mesh.vertexIndex.reserve(3 * e.count);
+            mesh.normalIndex.reserve(3 * e.count);
+            mesh.texcoordIndex.reserve(3 * e.count);
+        }
+    }
 
     for (const PlyElement& e : elements) {
         int ix = -1, iy = -1, iz = -1, inx = -1, iny = -1, inz = -1, iu = -1, iv = -1, iface = -1;
@@ -152,13 +176,13 @@ OBJMesh loadPLY(const std::string& path) {
             for (int i = 0; i < (int)e.props.size(); ++i) {
                 const PlyProperty& p = e.props[i];
                 if (!p.isList) {
-                    values[i] = binary ? readBinary(file, p.type) : readAscii(file);
+                    values[i] = binary ? readBinary(data, cursor, p.type) : readAscii(file);
                     continue;
                 }
-                const int n = (int)(binary ? readBinary(file, p.countType) : readAscii(file));
+                const int n = (int)(binary ? readBinary(data, cursor, p.countType) : readAscii(file));
                 face.clear();
                 for (int j = 0; j < n; ++j)
-                    face.push_back((int)(binary ? readBinary(file, p.type) : readAscii(file)));
+                    face.push_back((int)(binary ? readBinary(data, cursor, p.type) : readAscii(file)));
 
                 if (isFace && i == iface) {
                     for (int j = 1; j + 1 < n; ++j) {
@@ -170,7 +194,7 @@ OBJMesh loadPLY(const std::string& path) {
                     }
                 }
             }
-            if (!file)
+            if (!binary && !file)
                 throw std::runtime_error("Unexpected end of PLY data: " + path);
 
             if (isVertex) {

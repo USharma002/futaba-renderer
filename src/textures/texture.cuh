@@ -35,8 +35,9 @@ struct Texture {
     int      width  = 0;
     int      height = 0;
 
-    // uv' = uv * uvScale + uvOffset
+    // uv' = [uvScale.x uvCross.x; uvCross.y uvScale.y] * uv + uvOffset
     Point2f  uvScale  = Point2f(1.f, 1.f);
+    Point2f  uvCross  = Point2f(0.f, 0.f);
     Point2f  uvOffset = Point2f(0.f, 0.f);
 
     // Checkerboard colours
@@ -102,7 +103,8 @@ HD Color3f texelAt(const Texture& t, const uint32_t* texels, int x, int y) {
 
 // The texture's colour at uv
 HD Color3f evalTexture(const Texture& t, const uint32_t* texels, const Point2f& uvIn) {
-    const Point2f uv(uvIn.x * t.uvScale.x + t.uvOffset.x, uvIn.y * t.uvScale.y + t.uvOffset.y);
+    const Point2f uv(uvIn.x * t.uvScale.x + uvIn.y * t.uvCross.x + t.uvOffset.x,
+                     uvIn.x * t.uvCross.y + uvIn.y * t.uvScale.y + t.uvOffset.y);
 
     // 2 x 2 squares per unit of uv
     if (t.type == TextureType::Checkerboard) {

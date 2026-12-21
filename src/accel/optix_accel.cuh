@@ -17,7 +17,8 @@ struct OptixAccel {
     void**             gas      = nullptr;   // host array: the device memory of each mesh's GAS
     uint32_t           gasCount = 0;
 
-    void build(const Triangle* tris, const Mesh* meshes, uint32_t meshCount,
+    // vertexPositions and faces are the scene's device arrays; meshes and instances are on the host
+    void build(const Point3f* vertexPositions, const Vector3i* faces, const Mesh* meshes, uint32_t meshCount,
                const MeshInstance* instances, uint32_t instanceCount);
     void release();
 };
