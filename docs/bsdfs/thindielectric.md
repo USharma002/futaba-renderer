@@ -16,7 +16,7 @@ and the rest, \(1 - R\), passes through. Because the two faces are parallel, the
     <text x="137" y="19">Parallel faces</text>
     <text x="420" y="19">Thin dielectric</text>
   </g>
-  <rect x="12" y="88" width="250" height="52" fill="#eef5fa"/>
+  <rect x="12" y="88" width="250" height="52" fill="var(--note)"/>
   <path class="ln" d="M12 88 H262 M12 140 H262 M298 114 H542"/>
   <path class="thin" d="M280 30 V210"/>
   <g class="ln" marker-end="url(#dg-arrow)">

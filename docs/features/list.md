@@ -9,11 +9,12 @@
 | [Sampling](sampling.md) | Per-pixel random streams, warps, discrete distributions |
 | [Textures](textures.md) | Bitmap and checkerboard textures with wrapping and filtering; textured reflectance, transmittance, roughness and opacity; normal and bump maps |
 | [BSDFs](../bsdfs/index.md) | Common BSDF interface, materials, microfacet distributions, twosided; one page per model: diffuse, diffuse transmission, mirror, smooth and rough conductors, plastics and dielectrics, thin dielectric, Nori microfacet, null, mask |
-| [Emitters](../emitters/index.md) | Common light interface, light selection by power, MIS with BSDF sampling |
+| [Emitters](../emitters/index.md) | Common light interface, MIS with BSDF sampling |
 | Emitters: [Area lights](../emitters/area.md) | Constant or textured radiance on any shape |
 | Emitters: [Point lights](../emitters/point.md) | Isotropic delta lights |
 | Emitters: [Spot lights](../emitters/spot.md) | Delta lights in a cone with Mitsuba's falloff |
 | Emitters: [Environment maps](../emitters/envmap.md) | Importance-sampled environment maps, constant sky |
+| [Light samplers](../lightsamplers/index.md) | Light selection for next event estimation: uniform or by power |
 | [Participating media](../media/index.md) | Homogeneous media, heterogeneous media from NanoVDB grids with blackbody emission, medium interfaces |
 | [Phase functions](../phase/index.md) | Isotropic and per-channel Henyey–Greenstein, sampled exactly |
 | Integrators: [Path tracer](../integrators/path.md) | Next event estimation, multiple importance sampling, Russian roulette |

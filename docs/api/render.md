@@ -17,6 +17,9 @@ Options of a frame.
 *field* **integrator** : [IntegratorType](#api-IntegratorType)
 :   Path, Phong, AO, Normals, Albedo, Depth, Primitives, Heatmap or VolPath
 
+*field* **lightSampler** : [LightSamplerType](lightsamplers.md#api-LightSamplerType)
+:   Default Power
+
 *field* **maxDepth, rrDepth** : int
 :   Default 5 and 5
 

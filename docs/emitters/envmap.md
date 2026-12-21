@@ -17,7 +17,7 @@ Rays that escape the scene evaluate it, weighted by MIS against light sampling. 
     <text x="425" y="19">Directions on the sphere</text>
   </g>
   <rect class="hdr" x="21" y="65" width="256" height="128"/>
-  <path fill="#3a7ca5" d="M149 65 h16 v16 h-16 Z M149 113 h16 v16 h-16 Z"/>
+  <path fill="var(--accent)" d="M149 65 h16 v16 h-16 Z M149 113 h16 v16 h-16 Z"/>
   <path class="thin" d="M21 81 H277 M21 97 H277 M21 113 H277 M21 145 H277 M21 161 H277 M21 177 H277
     M37 65 V193 M53 65 V193 M69 65 V193 M85 65 V193 M101 65 V193 M117 65 V193 M133 65 V193 M149 65 V193
     M165 65 V193 M181 65 V193 M197 65 V193 M213 65 V193 M229 65 V193 M245 65 V193 M261 65 V193"/>
@@ -30,7 +30,7 @@ Rays that escape the scene evaluate it, weighted by MIS against light sampling. 
   <ellipse class="thin" cx="425" cy="129" rx="34.44" ry="90"/>
   <ellipse class="thin" cx="425" cy="129" rx="63.64" ry="90"/>
   <ellipse class="thin" cx="425" cy="129" rx="83.15" ry="90"/>
-  <path fill="#3a7ca5" d="M425 39 A34.44 90 0 0 1 438.18 45.85 H425 Z M425 94.56 H456.82 A34.44 90 0 0 1 459.44 129 H425 Z"/>
+  <path fill="var(--accent)" d="M425 39 A34.44 90 0 0 1 438.18 45.85 H425 Z M425 94.56 H456.82 A34.44 90 0 0 1 459.44 129 H425 Z"/>
   <path class="ln dash" d="M335 129 H515"/>
   <text text-anchor="middle" x="306" y="133">Equator</text>
 </svg>

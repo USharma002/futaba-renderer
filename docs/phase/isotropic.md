@@ -12,7 +12,7 @@ $$
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 222" aria-label="Twelve evenly spaced example directions radiate from the center of a sphere. Dashed arrows point into the far hemisphere.">
-  <circle cx="280" cy="110" r="91" fill="#eef5fa" stroke="#5b5b66"/>
+  <circle cx="280" cy="110" r="91" fill="var(--note)" stroke="var(--muted)"/>
   <ellipse class="thin" cx="280" cy="110" rx="91" ry="26"/>
   <ellipse class="thin" cx="280" cy="110" rx="33" ry="91"/>
   <g class="acc dash" style="stroke-width: 1.5; opacity: .55" marker-end="url(#dg-arrow-acc)">

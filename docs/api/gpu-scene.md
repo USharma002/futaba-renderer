@@ -19,8 +19,8 @@ The scene in device memory. Passed to kernels by value; the `set*` functions and
 *field* **tlas** : [BVH](#api-BVH)
 :   Top-level BVH over the instances' world boxes, used by the heatmap integrator
 
-*field* **emitterDist** : [DiscreteDistribution1D](sampling.md#api-DiscreteDistribution1D)
-:   Chooses a light in proportion to its power
+*field* **lightSampler** : [LightSampler](lightsamplers.md#api-LightSampler)
+:   Chooses the light for next event estimation
 
 *field* **envmapDist** : [DiscreteDistribution2D](sampling.md#api-DiscreteDistribution2D)
 :   Distribution over the envmap's pixels, weighted by luminance × sin θ; empty without an envmap
@@ -100,9 +100,9 @@ The scene in device memory. Passed to kernels by value; the `set*` functions and
 
 **sampleLight**(ref, u1, u2) → [EmitterSample](emitters.md#api-EmitterSample)
 :   - **Parameter** `ref` ([Point3f](math.md#api-Point3)): Shading point
-    - **Parameter** `u1` (float): Chooses the light
-    - **Parameter** `u2` ([Point2f](math.md#api-Point3)): Chooses the point
-    - **Returns** → [EmitterSample](emitters.md#api-EmitterSample): Point, direction, density and radiance
+    - **Parameter** `u1` (float): Selects an emitter through [LightSampler](lightsamplers.md#api-LightSampler)
+    - **Parameter** `u2` ([Point2f](math.md#api-Point3)): Samples the selected emitter
+    - **Returns** → [EmitterSample](emitters.md#api-EmitterSample): The PDF includes the probability of selecting the emitter. A failed selection returns an empty sample.
 
 **setGeometry, setMeshes, setInstances, setBLASNodes, setBLASIndices, setMaterials, setEmitters, setMedia**(data, count)
 :   Upload an array to the device. setMedia also takes the grids' voxels and copies each grid into a texture, and the blackbody tables.
@@ -117,7 +117,7 @@ The scene in device memory. Passed to kernels by value; the `set*` functions and
     - **Parameter** `pixelCount` (uint32_t)
 
 **setEmitterDistribution**(dist)
-:   - **Parameter** `dist` ([DiscreteDistribution1D](sampling.md#api-DiscreteDistribution1D)): Host distribution
+:   - **Parameter** `dist` ([DiscreteDistribution1D](sampling.md#api-DiscreteDistribution1D)): Power sampler distribution over emitters
 
 **setEnvmapDistribution**(dist)
 :   Upload the envmap's CDF arrays.

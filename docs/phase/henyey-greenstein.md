@@ -20,7 +20,7 @@ since any channel could have produced it. With the same \(g\) in every channel t
 
 <figure class="diagram">
 <svg aria-label="Henyey-Greenstein lobes for four values of g" class="dg" role="img" viewbox="0 0 640 175">
-<g fill="#3a7ca5" fill-opacity="0.25" stroke="#3a7ca5" stroke-width="1.5">
+<g fill="var(--accent)" fill-opacity="0.25" stroke="var(--accent)" stroke-width="1.5">
 <path id="hg-backward" d="M28,90 C28,91.702 28.599,93.401 29.71,94.953
   30.822,96.505 32.44,97.908 34.361,99.078
   36.281,100.249 38.497,101.189 40.793,101.893
@@ -80,7 +80,7 @@ since any channel could have produced it. With the same \(g\) in every channel t
   609.529,87.964 610.441,88.344 611.059,88.747
   611.677,89.149 612,89.575 612,90 Z"></path>
 </g>
-<g class="ln" marker-end="url(#dg-arrow)" style="stroke: #5b5b66">
+<g class="ln" marker-end="url(#dg-arrow)" style="stroke: var(--muted)">
 <line x1="12" x2="76" y1="90" y2="90"></line><line x1="172" x2="236" y1="90" y2="90"></line><line x1="332" x2="396" y1="90" y2="90"></line><line x1="492" x2="556" y1="90" y2="90"></line>
 </g>
 <g text-anchor="middle">

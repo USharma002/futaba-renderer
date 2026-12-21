@@ -15,9 +15,9 @@ A perspective camera with an optional thin lens: with `apertureRadius > 0` rays 
 <line class="acc" style="stroke-width: 4" x1="210" x2="210" y1="95" y2="115"></line>
 <text text-anchor="middle" x="210" y="45">image plane</text>
 <text class="muted" text-anchor="end" x="200" y="86">pixel</text>
-<circle cx="585" cy="80" fill="#f3f3f6" r="25" stroke="#1d1d1f"></circle>
+<circle cx="585" cy="80" fill="var(--code)" r="25" stroke="var(--ink)"></circle>
 <line class="acc" marker-end="url(#dg-arrow-acc)" style="stroke-width: 1.5" x1="90" x2="559" y1="115" y2="76"></line>
-<circle cx="90" cy="115" fill="#1d1d1f" r="3.5"></circle>
+<circle cx="90" cy="115" fill="var(--ink)" r="3.5"></circle>
 <text text-anchor="end" x="82" y="119">position</text>
 <line class="ln" marker-end="url(#dg-arrow)" marker-start="url(#dg-arrow)" x1="92" x2="208" y1="195" y2="195"></line>
 <text class="muted" text-anchor="middle" x="150" y="212">1</text>
@@ -28,15 +28,15 @@ A perspective camera with an optional thin lens: with `apertureRadius > 0` rays 
 <figure class="diagram">
 <svg aria-label="Thin lens camera" class="dg" role="img" viewbox="0 0 640 230">
 <line class="thin dash" x1="30" x2="610" y1="115" y2="115"></line>
-<ellipse cx="150" cy="115" fill="#eef5fa" rx="7" ry="60" stroke="#3a7ca5"></ellipse>
+<ellipse cx="150" cy="115" fill="var(--note)" rx="7" ry="60" stroke="var(--accent)"></ellipse>
 <text text-anchor="middle" x="150" y="44">lens</text>
 <line class="ln dash" x1="520" x2="520" y1="25" y2="185"></line>
 <text text-anchor="middle" x="520" y="17">focus plane</text>
 <g class="acc" style="stroke-width: 1.5">
 <line x1="150" x2="520" y1="62" y2="60"></line><line x1="150" x2="520" y1="115" y2="60"></line><line x1="150" x2="520" y1="168" y2="60"></line>
 </g>
-<g fill="#3a7ca5"><circle cx="150" cy="62" r="3"></circle><circle cx="150" cy="115" r="3"></circle><circle cx="150" cy="168" r="3"></circle></g>
-<circle cx="520" cy="60" fill="#1d1d1f" r="3.5"></circle>
+<g fill="var(--accent)"><circle cx="150" cy="62" r="3"></circle><circle cx="150" cy="115" r="3"></circle><circle cx="150" cy="168" r="3"></circle></g>
+<circle cx="520" cy="60" fill="var(--ink)" r="3.5"></circle>
 <text class="muted" x="215" y="88">pinhole ray</text>
 <line class="ln" marker-end="url(#dg-arrow)" marker-start="url(#dg-arrow)" x1="118" x2="118" y1="57" y2="113"></line>
 <text text-anchor="end" x="110" y="90">apertureRadius</text>

@@ -2,7 +2,7 @@
 
 ## Description
 
-A NanoGUI window that renders one sample per frame and shows the running mean. CUDA writes straight into an OpenGL pixel buffer object, so the image never leaves the GPU. Moving the camera or changing a setting clears the film, except tone mapping and the denoiser, which only change the display. The side panel holds the integrator, depths, NEE, anti-aliasing, vertex normals and the camera; the Render Settings dialog holds tone mapping, the denoiser and accumulation.
+A NanoGUI window that renders one sample per frame and shows the running mean. CUDA writes straight into an OpenGL pixel buffer object, so the image never leaves the GPU. Moving the camera or changing a setting clears the film, except tone mapping and the denoiser, which only change the display. The side panel holds the integrator, depths, NEE, anti-aliasing, vertex normals and the camera; the Render Settings dialog holds tone mapping, the [light sampler](../lightsamplers/index.md), the denoiser and accumulation.
 
 ## Files
 

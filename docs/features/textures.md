@@ -11,18 +11,18 @@ Bitmap textures (PNG, JPG, BMP, TGA, HDR, EXR) and procedural checkerboards, wit
     <text x="390" y="19">Bilinear</text>
   </g>
   <g id="texel-grid">
-    <rect fill="white" stroke="#1d1d1f" stroke-width="1.2" x="40" y="34" width="180" height="180"/>
-    <path fill="none" stroke="#d8d8df" d="M130 34 V214 M40 124 H220"/>
+    <rect fill="var(--page)" stroke="var(--ink)" stroke-width="1.2" x="40" y="34" width="180" height="180"/>
+    <path fill="none" stroke="var(--line)" d="M130 34 V214 M40 124 H220"/>
     <circle cx="85" cy="79" r="3"/>
     <circle cx="175" cy="79" r="3"/>
     <circle cx="85" cy="169" r="3"/>
     <circle cx="175" cy="169" r="3"/>
   </g>
   <use href="#texel-grid" x="260"/>
-  <path fill="#3a7ca5" opacity=".18" d="M40 34 h90 v90 h-90 Z"/>
+  <path fill="var(--accent)" opacity=".18" d="M40 34 h90 v90 h-90 Z"/>
   <path class="acc dash" d="M345 79 H435 V169 H345 Z"/>
   <path class="acc" d="M85 79 L107.5 115 M345 79 L367.5 115 L435 79 M345 169 L367.5 115 L435 169"/>
-  <g fill="#c0392b" stroke="white" stroke-width="1.5">
+  <g fill="var(--warn)" stroke="var(--page)" stroke-width="1.5">
     <circle cx="107.5" cy="115" r="5"/>
     <circle cx="367.5" cy="115" r="5"/>
   </g>

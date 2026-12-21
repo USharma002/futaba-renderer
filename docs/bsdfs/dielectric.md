@@ -6,11 +6,11 @@ Smooth glass or water. At the boundary light is reflected with the dielectric Fr
 
 <figure class="diagram">
 <svg aria-label="Reflection and refraction at a dielectric boundary" class="dg" role="img" viewbox="0 0 640 245">
-<rect fill="#eef5fa" height="110" width="360" x="140" y="125"></rect>
+<rect fill="var(--note)" height="110" width="360" x="140" y="125"></rect>
 <line class="ln" x1="140" x2="500" y1="125" y2="125"></line>
 <text class="m" x="160" y="55">η<tspan baseline-shift="sub" font-size="11">ext</tspan></text>
 <text class="m" x="160" y="220">η<tspan baseline-shift="sub" font-size="11">int</tspan></text>
-<line class="ln dash" marker-end="url(#dg-arrow)" style="stroke: #5b5b66" x1="320" x2="320" y1="225" y2="40"></line>
+<line class="ln dash" marker-end="url(#dg-arrow)" style="stroke: var(--muted)" x1="320" x2="320" y1="225" y2="40"></line>
 <text class="m" x="328" y="44">n</text>
 <line class="acc" marker-end="url(#dg-arrow-acc)" x1="320" x2="232" y1="125" y2="47"></line>
 <text class="m" text-anchor="end" x="222" y="44">ω<tspan baseline-shift="sub" font-size="11">o</tspan></text>
@@ -18,9 +18,9 @@ Smooth glass or water. At the boundary light is reflected with the dielectric Fr
 <text x="416" y="44">reflect, probability <tspan class="m">F</tspan></text>
 <line class="ln" marker-end="url(#dg-arrow)" x1="320" x2="376" y1="125" y2="222"></line>
 <text x="386" y="222">refract, 1 − <tspan class="m">F</tspan></text>
-<path class="thin" d="M320,95 A30,30 0 0 0 297.6,105.1" style="stroke: #5b5b66"></path>
+<path class="thin" d="M320,95 A30,30 0 0 0 297.6,105.1" style="stroke: var(--muted)"></path>
 <text class="m" x="293" y="88">θ<tspan baseline-shift="sub" font-size="11">o</tspan></text>
-<path class="thin" d="M320,155 A30,30 0 0 0 334.9,151" style="stroke: #5b5b66"></path>
+<path class="thin" d="M320,155 A30,30 0 0 0 334.9,151" style="stroke: var(--muted)"></path>
 <text class="m" x="326" y="176">θ<tspan baseline-shift="sub" font-size="11">t</tspan></text>
 </svg>
 <figcaption>A smooth dielectric reflects with probability \(F(\cos\theta_o)\) and otherwise refracts by Snell's law.</figcaption>

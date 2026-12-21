@@ -38,23 +38,23 @@ $$
 w_\text{light} = \frac{p_\text{light}}{p_\text{light} + p_\text{bsdf}}, \qquad w_\text{bsdf} = \frac{p_\text{bsdf}}{p_\text{bsdf} + p_\text{light}},
 $$
 
-where the BSDF-sampled weight uses the PDF saved from the previous vertex. NEE uses the shading normal for the cosine term.
+where the BSDF-sampled weight uses the PDF saved from the previous vertex. The light PDF includes both the probability of choosing the emitter with the [light sampler](../lightsamplers/index.md) and the conditional density of the direction on that emitter. NEE uses the shading normal for the cosine term.
 
 <figure class="diagram">
 <svg aria-label="Next event estimation and BSDF sampling at a path vertex" class="dg" role="img" viewbox="0 0 640 230">
 <line class="ln" x1="40" x2="600" y1="200" y2="200"></line>
-<rect fill="#1d1d1f" height="18" rx="2" width="28" x="48" y="62"></rect>
+<rect fill="var(--ink)" height="18" rx="2" width="28" x="48" y="62"></rect>
 <text text-anchor="middle" x="62" y="52">camera</text>
 <line class="ln" marker-end="url(#dg-arrow)" x1="80" x2="296" y1="80" y2="197"></line>
-<line class="ln" marker-end="url(#dg-arrow)" style="stroke: #5b5b66" x1="300" x2="300" y1="200" y2="140"></line>
+<line class="ln" marker-end="url(#dg-arrow)" style="stroke: var(--muted)" x1="300" x2="300" y1="200" y2="140"></line>
 <text class="m" text-anchor="end" x="290" y="148">n</text>
-<line stroke="#c0392b" stroke-width="4" x1="440" x2="590" y1="40" y2="40"></line>
+<line stroke="var(--warn)" stroke-width="4" x1="440" x2="590" y1="40" y2="40"></line>
 <text text-anchor="middle" x="515" y="27">area light</text>
 <line class="acc dash" marker-end="url(#dg-arrow-acc)" x1="300" x2="478" y1="200" y2="44"></line>
 <text text-anchor="end" x="390" y="100">Light sample (NEE)</text>
 <line class="ln" marker-end="url(#dg-arrow)" x1="300" x2="557" y1="200" y2="44"></line>
 <text x="402" y="165">BSDF sample</text>
-<circle cx="300" cy="200" fill="#1d1d1f" r="4"></circle>
+<circle cx="300" cy="200" fill="var(--ink)" r="4"></circle>
 </svg>
 <figcaption>The dashed ray tests visibility to a sampled light point. The solid ray continues the path and may also hit the light. The balance heuristic weights their contributions.</figcaption>
 </figure>

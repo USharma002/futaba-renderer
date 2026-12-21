@@ -16,7 +16,7 @@ which equals \(\sigma_s/\sigma_t\) and 1 when the medium is grey.
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 202" aria-label="Two rays in a homogeneous medium. One scatters before the surface and the other reaches the surface before its sampled distance.">
-  <rect x="42" y="28" width="336" height="151" fill="#eef5fa"/>
+  <rect x="42" y="28" width="336" height="151" fill="var(--note)"/>
   <path class="ln" d="M378 27 V180"/>
   <text x="378" y="18" text-anchor="middle">Surface</text>
   <path class="thin dash" d="M212 85 H378 M378 151 H489"/>
@@ -25,9 +25,9 @@ which equals \(\sigma_s/\sigma_t\) and 1 when the medium is grey.
     <path d="M212 85 L280 39"/>
     <path d="M42 151 H378"/>
   </g>
-  <circle cx="212" cy="85" r="4" fill="#c0392b"/>
+  <circle cx="212" cy="85" r="4" fill="var(--warn)"/>
   <circle cx="378" cy="151" r="4"/>
-  <circle cx="489" cy="151" r="4" fill="white" stroke="#5b5b66"/>
+  <circle cx="489" cy="151" r="4" fill="var(--page)" stroke="var(--muted)"/>
   <text x="59" y="70">Scatter first</text>
   <text x="59" y="136">Reach surface first</text>
   <text x="212" y="106" text-anchor="middle">Sampled distance</text>
@@ -48,20 +48,20 @@ which is 1 for a grey medium with albedo 1. This is a form of spectral tracking 
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 201" aria-label="Delta tracking passes through two null events and scatters at the third candidate. Ratio tracking multiplies three factors along a straight shadow ray.">
-  <rect x="124" y="18" width="330" height="162" rx="5" fill="#eef5fa"/>
-  <path fill="#d8e8f1" d="M171 18 H405 V180 H171 Z"/>
-  <path fill="#bdd6e5" d="M277 18 H356 V180 H277 Z"/>
+  <rect x="124" y="18" width="330" height="162" rx="5" fill="var(--note)"/>
+  <path fill="var(--active)" d="M171 18 H405 V180 H171 Z"/>
+  <path fill="var(--fog)" d="M277 18 H356 V180 H277 Z"/>
   <text x="10" y="73">Delta tracking</text>
   <text x="10" y="146">Ratio tracking</text>
   <path class="ln" d="M111 69 H322"/>
   <path class="acc" d="M322 69 L390 26" marker-end="url(#dg-arrow-acc)"/>
   <path class="ln dash" d="M111 142 H488" marker-end="url(#dg-arrow)"/>
-  <g fill="white" stroke="#c0392b" stroke-width="1.5">
+  <g fill="var(--page)" stroke="var(--warn)" stroke-width="1.5">
     <circle cx="192" cy="69" r="4"/>
     <circle cx="241" cy="69" r="4"/>
-    <circle cx="322" cy="69" r="4" fill="#c0392b"/>
+    <circle cx="322" cy="69" r="4" fill="var(--warn)"/>
   </g>
-  <g fill="#1d1d1f">
+  <g fill="var(--ink)">
     <circle cx="192" cy="142" r="3"/>
     <circle cx="241" cy="142" r="3"/>
     <circle cx="322" cy="142" r="3"/>
@@ -86,24 +86,24 @@ Next event estimation works at scattering points as at surfaces, with the phase 
 
 <figure class="diagram">
 <svg aria-label="Delta tracking and next event estimation in a grid medium" class="dg" role="img" viewbox="0 0 640 235">
-<rect fill="#3a7ca5" fill-opacity="0.1" height="150" rx="60" stroke="#3a7ca5" stroke-dasharray="5 4" width="380" x="110" y="40"></rect>
-<ellipse cx="250" cy="125" fill="#3a7ca5" fill-opacity="0.12" rx="110" ry="50"></ellipse>
-<ellipse cx="300" cy="130" fill="#3a7ca5" fill-opacity="0.15" rx="60" ry="30"></ellipse>
+<rect fill="var(--accent)" fill-opacity="0.1" height="150" rx="60" stroke="var(--accent)" stroke-dasharray="5 4" width="380" x="110" y="40"></rect>
+<ellipse cx="250" cy="125" fill="var(--accent)" fill-opacity="0.12" rx="110" ry="50"></ellipse>
+<ellipse cx="300" cy="130" fill="var(--accent)" fill-opacity="0.15" rx="60" ry="30"></ellipse>
 <text x="120" y="32">grid medium</text>
 <line class="ln" x1="30" x2="336" y1="150" y2="150"></line>
 <text x="30" y="142">path</text>
 <line class="acc" marker-end="url(#dg-arrow-acc)" x1="340" x2="428" y1="150" y2="64"></line>
 <text text-anchor="end" x="418" y="52">phase sample</text>
-<line class="ln dash" marker-end="url(#dg-arrow)" style="stroke: #5b5b66" x1="340" x2="596" y1="150" y2="37"></line>
-<circle cx="604" cy="33" fill="#c0392b" r="6"></circle>
+<line class="ln dash" marker-end="url(#dg-arrow)" style="stroke: var(--muted)" x1="340" x2="596" y1="150" y2="37"></line>
+<circle cx="604" cy="33" fill="var(--warn)" r="6"></circle>
 <text text-anchor="middle" x="604" y="20">light</text>
 <text x="548" y="84">shadow ray</text>
-<g fill="#5b5b66"><circle cx="380" cy="132.3" r="2.5"></circle><circle cx="420" cy="114.6" r="2.5"></circle><circle cx="460" cy="96.9" r="2.5"></circle></g>
-<g fill="#fff" stroke="#c0392b" stroke-width="1.5"><circle cx="170" cy="150" r="4"></circle><circle cx="215" cy="150" r="4"></circle><circle cx="262" cy="150" r="4"></circle><circle cx="302" cy="150" r="4"></circle></g>
-<circle cx="340" cy="150" fill="#c0392b" r="5"></circle>
-<circle cx="130" cy="215" fill="#fff" r="4" stroke="#c0392b" stroke-width="1.5"></circle><text x="140" y="219">null collision</text>
-<circle cx="270" cy="215" fill="#c0392b" r="5"></circle><text x="281" y="219">scattering</text>
-<circle cx="390" cy="215" fill="#5b5b66" r="2.5"></circle><text x="400" y="219">ratio tracking</text>
+<g fill="var(--muted)"><circle cx="380" cy="132.3" r="2.5"></circle><circle cx="420" cy="114.6" r="2.5"></circle><circle cx="460" cy="96.9" r="2.5"></circle></g>
+<g fill="var(--page)" stroke="var(--warn)" stroke-width="1.5"><circle cx="170" cy="150" r="4"></circle><circle cx="215" cy="150" r="4"></circle><circle cx="262" cy="150" r="4"></circle><circle cx="302" cy="150" r="4"></circle></g>
+<circle cx="340" cy="150" fill="var(--warn)" r="5"></circle>
+<circle cx="130" cy="215" fill="var(--page)" r="4" stroke="var(--warn)" stroke-width="1.5"></circle><text x="140" y="219">null collision</text>
+<circle cx="270" cy="215" fill="var(--warn)" r="5"></circle><text x="281" y="219">scattering</text>
+<circle cx="390" cy="215" fill="var(--muted)" r="2.5"></circle><text x="400" y="219">ratio tracking</text>
 </svg>
 <figcaption>Open circles mark null collisions, where the ray continues unchanged. At a real scattering event, the phase function supplies a new direction. Ratio tracking estimates transmittance along the dashed shadow ray to the light.</figcaption>
 </figure>

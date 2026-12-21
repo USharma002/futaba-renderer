@@ -8,7 +8,7 @@ A `null` boundary lets the ray pass straight through. At a dielectric boundary, 
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 252" aria-label="A ray refracts into a slab and out again. At the top surface a reflected ray would stay outside. The outward normals point in opposite directions.">
-  <rect x="16" y="82" width="528" height="88" fill="#eef5fa"/>
+  <rect x="16" y="82" width="528" height="88" fill="var(--note)"/>
   <path class="ln" d="M16 82 H544 M16 170 H544"/>
   <g class="ln" marker-end="url(#dg-arrow)">
     <path d="M70 16 L198 82"/>

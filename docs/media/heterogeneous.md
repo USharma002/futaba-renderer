@@ -20,13 +20,13 @@ Tracking uses a majorant grid holding the largest density in each block of voxel
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 640 392" aria-label="A ray crosses a grid. Below it, a stepped blue majorant bounds the black extinction curve. Each red circle marks the same sampled distance in both views. Empty blocks have zero majorant and no samples.">
-  <g fill="#3a7ca5">
+  <g fill="var(--accent)">
     <path opacity=".12" d="M130 20 h50 v50 h-50 Z M230 20 h50 v50 h-50 Z M80 70 h50 v50 h-50 Z M280 70 h50 v50 h-50 Z M130 170 h100 v50 h-100 Z"/>
     <path opacity=".24" d="M180 20 h50 v50 h-50 Z M80 120 h50 v50 h-50 Z M230 120 h50 v50 h-50 Z"/>
     <path opacity=".36" d="M130 70 h50 v50 h-50 Z M230 70 h50 v50 h-50 Z M180 120 h50 v50 h-50 Z"/>
     <path opacity=".48" d="M180 70 h50 v50 h-50 Z M130 120 h50 v50 h-50 Z"/>
   </g>
-  <path class="thin" style="stroke: #b8b8c0" d="M30 20 H430 V220 H30 Z M80 20 V220 M130 20 V220 M180 20 V220 M230 20 V220 M280 20 V220 M330 20 V220 M380 20 V220 M30 70 H430 M30 120 H430 M30 170 H430"/>
+  <path class="thin" style="stroke: var(--dim)" d="M30 20 H430 V220 H30 Z M80 20 V220 M130 20 V220 M180 20 V220 M230 20 V220 M280 20 V220 M330 20 V220 M380 20 V220 M30 70 H430 M30 120 H430 M30 170 H430"/>
   <path class="ln dash" d="M11 204.3 L30 197.5 M430 54.6 L474 38.9" marker-end="url(#dg-arrow)"/>
   <path class="ln" style="stroke-width: 2" d="M30 197.5 L430 54.6"/>
   <path class="thin dash" d="M107 170 V351 M130 161.8 V351 M180 143.9 V351 M230 126.1 V351 M247 120 V351 M280 108.2 V351 M330 90.4 V351"/>
@@ -42,7 +42,7 @@ Tracking uses a majorant grid holding the largest density in each block of voxel
     C245 345 252 309 262 296 C274 280 275 342 290 342
     C296 342 299 334 303 334 C315 334 317 351 330 351"/>
   <text text-anchor="middle" x="230" y="378">Distance along the ray</text>
-  <g fill="white" stroke="#c0392b" stroke-width="1.5">
+  <g fill="var(--page)" stroke="var(--warn)" stroke-width="1.5">
     <circle cx="118" cy="166.07" r="3.5"/>
     <circle cx="141" cy="157.86" r="3.5"/>
     <circle cx="149" cy="155.00" r="3.5"/>
@@ -63,9 +63,9 @@ Tracking uses a majorant grid holding the largest density in each block of voxel
     <circle cx="303" cy="334" r="3.5"/>
     <circle cx="468" cy="169" r="3.5"/>
   </g>
-  <rect x="460" y="70" width="16" height="16" fill="#3a7ca5" opacity=".48"/>
-  <rect x="460" y="98" width="16" height="16" fill="#3a7ca5" opacity=".12"/>
-  <rect x="460" y="126" width="16" height="16" fill="white" stroke="#b8b8c0"/>
+  <rect x="460" y="70" width="16" height="16" fill="var(--accent)" opacity=".48"/>
+  <rect x="460" y="98" width="16" height="16" fill="var(--accent)" opacity=".12"/>
+  <rect x="460" y="126" width="16" height="16" fill="var(--page)" stroke="var(--dim)"/>
   <text x="486" y="83">Higher majorant</text>
   <text x="486" y="111">Lower majorant</text>
   <text x="486" y="139">Empty block — skipped</text>

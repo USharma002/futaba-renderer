@@ -12,15 +12,15 @@ and the delivered radiance is \(I\,f(\theta)/d^2\). `cutoff_angle` (default 20°
 
 <figure class="diagram">
 <svg aria-label="Spot light cone and falloff" class="dg" role="img" viewbox="0 0 640 270">
-<path d="M70,135 L323.8,16.7 A280,280 0 0 1 323.8,253.3 Z" fill="#3a7ca5" fill-opacity="0.12"></path>
-<path d="M70,135 L340.5,62.5 A280,280 0 0 1 340.5,207.5 Z" fill="#3a7ca5" fill-opacity="0.3"></path>
+<path d="M70,135 L323.8,16.7 A280,280 0 0 1 323.8,253.3 Z" fill="var(--accent)" fill-opacity="0.12"></path>
+<path d="M70,135 L340.5,62.5 A280,280 0 0 1 340.5,207.5 Z" fill="var(--accent)" fill-opacity="0.3"></path>
 <line class="ln dash" marker-end="url(#dg-arrow)" x1="70" x2="390" y1="135" y2="135"></line>
 <text class="m" x="396" y="139">+z</text>
 <path class="ln" d="M160,135 A90,90 0 0 0 156.9,111.7"></path>
 <text class="m" x="166" y="120">θ<tspan baseline-shift="sub" font-size="11">beam</tspan></text>
 <path class="ln" d="M210,135 A140,140 0 0 1 196.9,194.2"></path>
 <text class="m" x="208" y="180">θ<tspan baseline-shift="sub" font-size="11">cutoff</tspan></text>
-<circle cx="70" cy="135" fill="#1d1d1f" r="5"></circle>
+<circle cx="70" cy="135" fill="var(--ink)" r="5"></circle>
 <line class="ln" marker-end="url(#dg-arrow)" x1="440" x2="622" y1="210" y2="210"></line>
 <line class="ln" marker-end="url(#dg-arrow)" x1="440" x2="440" y1="210" y2="58"></line>
 <line class="thin dash" x1="522.5" x2="522.5" y1="90" y2="210"></line>

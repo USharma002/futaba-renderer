@@ -2,83 +2,42 @@
 
 ## Description
 
-An area light (`area`, inside a `<shape>`) is attached to one shape instance and emits from the front side, or both sides with `two_sided`. Futaba selects an emitter \(E\) in proportion to its power, chooses one of its triangles \(T\) uniformly, then samples a point \(y\) uniformly over that triangle.
+An area light (`area` inside a `<shape>`) emits from the front of one mesh instance, or from both sides with `two_sided`. The [light sampler](../lightsamplers/index.md) has already chosen the emitter \(E\) when `AreaEmitter::sample` runs.
+
+The emitter picks one of its triangles \(T\) uniformly. It reuses the fractional part of \(u_x N_\text{tri}\) together with \(u_y\) to sample a point \(y\) uniformly on that triangle.
 
 <figure class="diagram">
-<svg class="dg" id="area-sampling" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 258" role="img" aria-label="Select one of three emissive meshes by power, one of its twenty triangles uniformly, then a point uniformly by area.">
-  <style>
-    #area-sampling text { font: 14px Verdana, sans-serif; fill:#1d1d1f; text-anchor:middle }
-    #area-sampling .probability text { font: italic 19px Georgia, serif }
-    #area-sampling .sub { font-size:13px; baseline-shift:sub }
-    #area-sampling .selected { color:#458bb8; fill:#d7e9f4; stroke:#3179a6; stroke-width:1.8; stroke-linejoin:round }
-    #area-sampling .mesh { color:#869ba9; fill:#f5f7f9; stroke:#56636d; stroke-width:1.3; stroke-linejoin:round }
-  </style>
-  <defs>
-    <g id="area-emitter">
-      <path d="M-29,-59 40,-55 65,9 29,59 -40,55 -65,-9 Z"/>
-      <path fill="currentColor" fill-opacity="0" d="M-29,-59 -12,-45 40,-55 Z"/>
-      <path fill="currentColor" fill-opacity="0" d="M-29,-59 -12,-45 -65,-9 Z"/>
-      <path fill="currentColor" fill-opacity="0.11" d="M-12,-45 40,-55 47,-3 Z"/>
-      <path fill="currentColor" fill-opacity="0.03" d="M-12,-45 -65,-9 -19,25 Z"/>
-      <path fill="currentColor" fill-opacity="0.14" d="M-12,-45 -19,25 47,-3 Z"/>
-      <path fill="currentColor" fill-opacity="0.16" d="M-40,55 -65,-9 -19,25 Z"/>
-      <path fill="currentColor" fill-opacity="0.34" d="M-40,55 -19,25 29,59 Z"/>
-      <path fill="currentColor" fill-opacity="0.29" d="M65,9 40,-55 47,-3 Z"/>
-      <path fill="currentColor" fill-opacity="0.42" d="M65,9 29,59 47,-3 Z"/>
-      <path fill="currentColor" fill-opacity="0.33" d="M-19,25 29,59 47,-3 Z"/>
-    </g>
-    <path id="area-face" d="M-12,-45 -19,25 47,-3 Z"/>
-    <g id="area-next" fill="#58636b">
-      <path d="M-20 0 H13" stroke="#58636b" stroke-width="1.6"/>
-      <path d="M10 -5 L21 0 10 5 Z"/>
-    </g>
-  </defs>
-  <rect width="720" height="258" fill="white"/>
-  <text x="111" y="27">Choose an emitter</text>
+<svg class="dg" viewBox="0 0 720 244" role="img" aria-label="LightSampler chooses one of three emissive meshes. AreaEmitter selects a triangle uniformly on that mesh and samples a point y uniformly over its area." text-anchor="middle">
+  <text x="111" y="27">LightSampler chooses a mesh</text>
   <text x="360" y="27">Choose a triangle</text>
   <text x="609" y="27">Sample a point</text>
-  <g class="mesh">
-    <path d="M25 59 L58 47 86 60 86 92 53 105 25 91 Z"/>
-    <path fill="#e1e8ed" d="M25 59 L53 72 V105 L25 91 Z"/>
-    <path fill="#c7d4dd" d="M53 72 L86 60 V92 L53 105 Z"/>
-    <path fill="none" stroke-width=".85" d="M25 59 L86 60 M25 59 L53 105 86 60"/>
-    <path d="M57 118 L90 146 53 179 23 145 Z"/>
-    <path fill="#dce5eb" d="M57 118 L90 146 60 157 Z"/>
-    <path fill="#c5d2dc" d="M23 145 L60 157 53 179 Z"/>
-    <path fill="#a8bac7" d="M60 157 L90 146 53 179 Z"/>
-  </g>
-  <use href="#area-emitter" class="selected" transform="translate(154 113) scale(.74)"/>
-  <use href="#area-next" transform="translate(237 113)"/>
-  <use href="#area-emitter" class="mesh" transform="translate(360 113)"/>
-  <use href="#area-face" class="selected" transform="translate(360 113)"/>
-  <use href="#area-next" transform="translate(482 113)"/>
-  <use href="#area-face" class="selected" transform="translate(584 134) scale(1.85)" style="stroke-width:1"/>
-  <circle cx="598" cy="122" r="5" fill="#c0392b" stroke="white" stroke-width="1.5"/>
-  <text x="612" y="119" style="font:italic 19px Georgia,serif">y</text>
-  <g class="probability">
-    <text x="88" y="222">p(E) =</text>
-    <text x="148" y="206">P<tspan class="sub">E</tspan></text>
-    <text x="148" y="238">Σ<tspan class="sub">j</tspan> P<tspan class="sub">j</tspan></text>
-    <text x="337" y="222">p(T | E) =</text>
-    <text x="400" y="206">1</text>
-    <text x="400" y="238">N<tspan class="sub">tri</tspan></text>
-    <text x="587" y="222">p<tspan class="sub">A</tspan>(y | T) =</text>
-    <text x="659" y="206">1</text>
-    <text x="659" y="238">A<tspan class="sub">tri</tspan></text>
-  </g>
-  <path d="M122 216 H174 M380 216 H420 M639 216 H679" stroke="#1d1d1f" stroke-width="1.2"/>
+  <use href="#dg-box" class="light-mesh" transform="translate(55 76)"/>
+  <use href="#dg-gem" class="light-mesh" transform="translate(56 148)"/>
+  <use href="#dg-area-emitter" class="light-selected" transform="translate(154 113) scale(.74)"/>
+  <path class="ln" d="M217 113 H257" marker-end="url(#dg-arrow)"/>
+  <use href="#dg-area-emitter" class="light-mesh" transform="translate(360 113)"/>
+  <use href="#dg-area-face" class="light-selected" transform="translate(360 113)"/>
+  <path class="ln" d="M462 113 H502" marker-end="url(#dg-arrow)"/>
+  <use href="#dg-area-face" class="light-selected" transform="translate(584 134) scale(1.85)" style="stroke-width:1"/>
+  <circle cx="598" cy="122" r="5" fill="var(--warn)" stroke="var(--page)" stroke-width="1.5"/>
+  <text x="612" y="119" class="m">y</text>
+  <text class="m" x="111" y="220">p(E)</text>
+  <text class="m" x="360" y="220">p(T | E) = 1 / N<tspan baseline-shift="sub" font-size="11">tri</tspan></text>
+  <text class="m" x="609" y="220">p<tspan baseline-shift="sub" font-size="11">A</tspan>(y | T) = 1 / A<tspan baseline-shift="sub" font-size="11">tri</tspan></text>
 </svg>
 </figure>
 
-The first three factors give the density per unit area at \(y\), using the triangle’s world-space area. The last factor converts it to a density per unit solid angle at the shading point \(x\).
+Each triangle has the same probability, so smaller triangles have a higher density per unit area. Using the triangle’s world-space area \(A_\text{tri}\), the conditional density per unit solid angle at \(x\) is
 
 $$
-p(\omega_i) = \frac{P_E}{\sum_j P_j}\cdot\frac{1}{N_\text{tri}}\cdot\frac{1}{A_\text{tri}}\cdot\frac{d^2}{|\cos\theta_y|}.
+p(\omega_i \mid E) = \frac{1}{N_\text{tri}}\cdot\frac{1}{A_\text{tri}}\cdot\frac{d^2}{|\cos\theta_y|}.
 $$
+
+`Scene::sampleLight` and `Scene::pdfLight` multiply this density by the selection probability \(p(E)\) from `LightSampler`.
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 510 222" aria-label="At point x, a patch of area dA at y subtends a small solid angle. The angle at the light is measured from its normal toward x.">
-  <path d="M81 186 L287 37 H361 Z" fill="#eef5fa"/>
+  <path d="M81 186 L287 37 H361 Z" fill="var(--note)"/>
   <path class="ln" d="M18 186 H196 M206 37 H485"/>
   <path class="warn" style="stroke-width: 5" d="M287 37 H361"/>
   <path class="thin" d="M287 37 L81 186 L361 37"/>
