@@ -83,6 +83,7 @@ The settings panel loads scenes, saves EXR, and sets the integrator, depths, NEE
 | `src/accel` | OptiX acceleration structures; the software BVH for the heatmap |
 | `src/materials`, `src/bsdfs` | Material parameters and BSDF models |
 | `src/emitters` | Lights |
+| `src/lightsamplers` | Choosing which light to sample |
 | `src/medium`, `src/phase` | Participating media and phase functions |
 | `src/textures` | Bitmap and checkerboard textures |
 | `src/sampler` | Random numbers, warps, discrete distributions |

@@ -44,7 +44,7 @@ Host-side result of loading a scene file.
 :   Emitter index of the environment light, or −1
 
 *field* **media** : std::vector&lt;[Medium](media.md#api-Medium)>
-:   Indexed by MediumInterface and cameraMedium
+:   Indexed by MediumInterface
 
 *field* **densities** : std::vector&lt;float>
 :   Voxels of all grid media; see [DensityGrid](media.md#api-DensityGrid)
@@ -54,9 +54,6 @@ Host-side result of loading a scene file.
 
 **renderedTriangleCount**() → size_t
 :   - **Returns** → size_t: Triangles summed over all instances, as opposed to faces.size(), the stored ones
-
-*field* **cameraMedium** : int
-:   Medium of the sensor, or −1
 
 *field* **hasCamera, camOrigin, camTarget, camUp**
 :   Camera placement, if the file has one

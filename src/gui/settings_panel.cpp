@@ -2,6 +2,7 @@
 #include "camera_controller.h"
 #include <nanogui/nanogui.h>
 #include <nanogui/entypo.h>
+#include <cmath>
 #include <cstdio>
 
 namespace futaba {
@@ -113,6 +114,14 @@ void SettingsPanel::addRenderSettingsWindow() {
         m_settings.tonemap = (TonemapType)index;
     });
 
+    new nanogui::Label(window, "Light sampler", "sans-bold");
+    auto* lightSampler = new nanogui::ComboBox(window, {"Uniform", "Power"});
+    lightSampler->setSelectedIndex((int)m_settings.lightSampler);
+    lightSampler->setCallback([this](int index) {
+        m_settings.lightSampler = (LightSamplerType)index;
+        m_callbacks.restart();
+    });
+
     new nanogui::Label(window, "Denoiser", "sans-bold");
     auto* denoiser = new nanogui::ComboBox(window, {"None", "OptiX Denoiser"});
     denoiser->setSelectedIndex(m_settings.denoise ? 1 : 0);
@@ -142,11 +151,14 @@ void SettingsPanel::addCameraSection() {
                                 [this](float v) { m_callbacks.apertureChanged(v); });
     m_focusDistance = addFloatSlider("Focus distance", 0.1f, 20.f, "%.2f",
                                      [this](float v) { m_callbacks.focusDistanceChanged(v); });
+    m_moveSpeed = addFloatSlider("Move speed (units/s)", 0.001f, 10.f, "%.3g",
+                                 [this](float v) { m_callbacks.moveSpeedChanged(v); }, true);
 }
 
 SettingsPanel::FloatSlider SettingsPanel::addFloatSlider(const std::string& title, float minValue,
                                                          float maxValue, const char* format,
-                                                         std::function<void(float)> onChange) {
+                                                         std::function<void(float)> onChange,
+                                                         bool logarithmic) {
     new nanogui::Label(m_window, title, "sans-bold");
 
     auto* row = new nanogui::Widget(m_window);
@@ -155,14 +167,16 @@ SettingsPanel::FloatSlider SettingsPanel::addFloatSlider(const std::string& titl
 
     FloatSlider s;
     s.format = format;
+    s.logarithmic = logarithmic;
     s.slider = new nanogui::Slider(row);
-    s.slider->setRange({minValue, maxValue});
+    s.setRange(minValue, maxValue);
     s.slider->setFixedWidth(100);
     s.label = new nanogui::Label(row, "");
     s.label->setFixedWidth(45);
 
     nanogui::Label* label = s.label;
-    s.slider->setCallback([label, format, onChange](float v) {
+    s.slider->setCallback([label, format, onChange, logarithmic](float position) {
+        const float v = logarithmic ? std::pow(10.f, position) : position;
         char text[32];
         std::snprintf(text, sizeof(text), format, v);
         label->setCaption(text);
@@ -171,8 +185,15 @@ SettingsPanel::FloatSlider SettingsPanel::addFloatSlider(const std::string& titl
     return s;
 }
 
+void SettingsPanel::FloatSlider::setRange(float minValue, float maxValue) {
+    if (logarithmic)
+        slider->setRange({std::log10(minValue), std::log10(maxValue)});
+    else
+        slider->setRange({minValue, maxValue});
+}
+
 void SettingsPanel::FloatSlider::setValue(float v) {
-    slider->setValue(v);
+    slider->setValue(logarithmic ? std::log10(v) : v);
     char text[32];
     std::snprintf(text, sizeof(text), format, v);
     label->setCaption(text);
@@ -214,6 +235,14 @@ void SettingsPanel::setLens(float aperture, float focusDistance) {
     m_aperture.setValue(aperture);
     m_focusDistance.setValue(focusDistance);
 }
+void SettingsPanel::setMoveSpeed(float unitsPerSecond) {
+    m_moveSpeed.setValue(unitsPerSecond);
+}
+
+void SettingsPanel::setMoveSpeedRange(float minUnitsPerSecond, float maxUnitsPerSecond) {
+    m_moveSpeed.setRange(minUnitsPerSecond, maxUnitsPerSecond);
+}
+
 void SettingsPanel::setMaxDepth(int depth) {
     m_settings.maxDepth = depth < MAX_DEPTH_LIMIT ? depth : MAX_DEPTH_LIMIT;
     m_maxDepth->setValue(m_settings.maxDepth);

@@ -48,9 +48,14 @@ add_executable(futaba
     src/render/offline.cpp
 
     src/parser/scene_loader.cpp
+    src/parser/scene_parser.cpp
+    src/parser/xml_reader.cpp
+    src/scene/scene_upload.cpp
     src/parser/obj_loader.cpp
     src/parser/ply_loader.cpp
     src/parser/image_loader.cpp
+    src/parser/nvdb_loader.cpp
+    src/medium/blackbody.cpp
     src/films/bitmap.cpp
 
     src/gui/viewer.cpp
@@ -72,6 +77,7 @@ target_include_directories(futaba PRIVATE
     src/frame
     src/gui
     src/integrator
+    src/lightsamplers
     src/phase
     src/materials
     src/medium
@@ -85,6 +91,7 @@ target_include_directories(futaba PRIVATE
 
     ext/pugixml/src
     ext/tinyexr
+    ext/nanovdb
     ext/nanogui/include
     ext/nanogui/ext/glfw/include
     ext/nanogui/ext/nanovg/src
@@ -92,7 +99,7 @@ target_include_directories(futaba PRIVATE
     ${NANOGUI_EXTRA_INCS}
 )
 
-target_compile_definitions(futaba PRIVATE ${NANOGUI_EXTRA_DEFS})
+target_compile_definitions(futaba PRIVATE ${NANOGUI_EXTRA_DEFS} FUTABA_ICON="${CMAKE_SOURCE_DIR}/assets/futaba-icon.png")
 
 target_link_libraries(futaba PRIVATE nanogui CUDA::cudart)
 

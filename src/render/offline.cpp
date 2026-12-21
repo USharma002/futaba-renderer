@@ -101,8 +101,6 @@ bool renderOffline(const OfflineOptions& options) {
     camera.setFocusDistance(loaded.camFocusDistance);
 
     HDRFilm film(width, height);
-    uchar4* display = nullptr;
-    cudaMalloc(&display, (size_t)width * height * sizeof(uchar4));
 
     printf("\nRendering %dx%d, %d spp, max depth %s\n", width, height, spp,
            depth == kUnlimitedDepth ? "unlimited" : std::to_string(depth).c_str());
@@ -110,7 +108,7 @@ bool renderOffline(const OfflineOptions& options) {
     const auto renderStart = std::chrono::steady_clock::now();
     int lastPercent = -1;
     for (int i = 0; i < spp; ++i) {
-        renderFrame(scene, camera, settings, film, display);
+        renderFrame(scene, camera, settings, film, nullptr);
         const int percent = (i + 1) * 100 / spp;
         if (percent != lastPercent) {
             cudaDeviceSynchronize();
@@ -122,7 +120,6 @@ bool renderOffline(const OfflineOptions& options) {
     const double renderSeconds = secondsSince(renderStart);
 
     const cudaError_t err = cudaGetLastError();
-    cudaFree(display);
     if (err != cudaSuccess) {
         fprintf(stderr, "\nCUDA error: %s\n", cudaGetErrorString(err));
         scene.clear();

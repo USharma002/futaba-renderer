@@ -35,6 +35,8 @@ bool CameraController::update(float deltaSeconds) {
     float speed = m_moveSpeed * deltaSeconds;
     if (m_keys[GLFW_KEY_LEFT_SHIFT])
         speed *= 3.f;
+    if (m_keys[GLFW_KEY_LEFT_CONTROL])
+        speed *= 0.02f;
 
     m_position += direction * speed;
     return true;

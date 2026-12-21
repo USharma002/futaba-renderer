@@ -27,7 +27,7 @@ __device__ inline void hitToWorld(const Scene& scene, uint32_t id, const Ray& wo
     si.n    = normalize(normalToWorld * si.n);
     si.dpdu = inst.toWorld * si.dpdu;
     si.dpdv = inst.toWorld * si.dpdv;
-    si.frame = scene.triangles[si.prim_id].has_uvs ? Frame(shadingN, si.dpdu) : Frame(shadingN);
+    si.frame = scene.meshes[inst.meshId].hasVertexTexcoords ? Frame(shadingN, si.dpdu) : Frame(shadingN);
 
     si.shape_id    = (int)id;
     si.material_id = inst.materialId;
@@ -46,9 +46,10 @@ __device__ inline bool Scene::intersect(const Ray& ray, float t_min, float t_max
         return false;
 
     // prim is the index within the instance's mesh
-    const uint32_t global = meshes[instances[id].meshId].triangleStart + prim;
-    triangles[global].fillHit(toObjectRay(instances[id], ray), __uint_as_float(t),
-                              __uint_as_float(u), __uint_as_float(v), rec, use_vertex_normals);
+    const Mesh& mesh = meshes[instances[id].meshId];
+    const uint32_t global = mesh.faceOffset + prim;
+    mesh.triangle(meshBuffers(), global).fillHit(toObjectRay(instances[id], ray), __uint_as_float(t),
+                                                 __uint_as_float(u), __uint_as_float(v), rec, use_vertex_normals);
     rec.prim_id = (int)global;
     hitToWorld(*this, id, ray, rec);
     return true;
@@ -73,10 +74,11 @@ __device__ inline bool Scene::intersectInstance(uint32_t id, const Ray& worldRay
                                                 SurfaceInteraction& objectHit, TraversalStats* stats) const {
     const MeshInstance& inst = instances[id];
     const Mesh& mesh = meshes[inst.meshId];
-    if (mesh.triangleCount == 0)
+    if (mesh.faceCount == 0)
         return false;
 
     const Ray ray = toObjectRay(inst, worldRay);
+    const MeshBuffers buffers = meshBuffers();
 
     bool hit = false;
     SurfaceInteraction candidate;
@@ -96,7 +98,7 @@ __device__ inline bool Scene::intersectInstance(uint32_t id, const Ray& worldRay
             for (uint32_t i = node.firstTriIndex; i < node.firstTriIndex + node.triCount; i++) {
                 const uint32_t prim = blasIndices[i];
                 if (stats) stats->triTests += 1;
-                if (triangles[prim].intersect(ray, ray.mint, closest, candidate, use_vertex_normals)) {
+                if (mesh.triangle(buffers, prim).intersect(ray, ray.mint, closest, candidate, use_vertex_normals)) {
                     hit = true;
                     closest = candidate.t;
                     objectHit = candidate;

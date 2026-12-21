@@ -46,7 +46,7 @@ For a glass of liquid, model three interfaces. The glass–air, glass–liquid a
 |---|---|
 | `<ref name="interior" id="..."/>` or `<medium name="interior">` in a shape | Medium inside the shape |
 | `<ref name="exterior" id="..."/>` or `<medium name="exterior">` in a shape | Medium outside the shape |
-| `<ref id="..."/>` or `<medium>` in the sensor | Parsed but unused; the camera's medium comes from the boundaries above it |
+| `<ref id="..."/>` or `<medium>` in the sensor | Ignored; the camera's medium comes from the boundaries above it |
 
 ## Files
 

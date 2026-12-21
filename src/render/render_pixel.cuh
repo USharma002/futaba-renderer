@@ -16,12 +16,16 @@
 
 namespace futaba {
 
+enum class Raygen { Path, VolPath, Diagnostic };
+
+template<Raygen mode>
 __device__ inline Color3f traceRay(const Ray3f& ray, const FrameParams& p, Sampler& sampler) {
+    if constexpr (mode == Raygen::Path)
+        return Path(p.settings.maxDepth, p.settings.rrDepth, p.settings.nee).sample(ray, p.scene, sampler);
+    if constexpr (mode == Raygen::VolPath)
+        return VolPath(p.settings.maxDepth, p.settings.rrDepth, p.settings.nee).sample(ray, p.scene, sampler);
+
     switch (p.settings.integrator) {
-        case IntegratorType::Path:
-            return Path(p.settings.maxDepth, p.settings.rrDepth, p.settings.nee).sample(ray, p.scene, sampler);
-        case IntegratorType::VolPath:
-            return VolPath(p.settings.maxDepth, p.settings.rrDepth, p.settings.nee).sample(ray, p.scene, sampler);
         case IntegratorType::Phong:
             return Phong().sample(ray, p.scene, sampler);
         case IntegratorType::AO:
@@ -40,6 +44,7 @@ __device__ inline Color3f traceRay(const Ray3f& ray, const FrameParams& p, Sampl
     }
 }
 
+template<Raygen mode>
 __device__ inline void renderPixel(int x, int y, const FrameParams& p) {
     const int pixel = y * p.width + x;
 
@@ -54,10 +59,6 @@ __device__ inline void renderPixel(int x, int y, const FrameParams& p) {
 
     Point2f lensSample = sampler.next2D();
     const Ray3f ray = p.camera.sampleRay(u, v, lensSample);
-    const Color3f radiance = traceRay(ray, p, sampler);
-
-    const Color3f sum = p.accumulation[pixel] + radiance;
-    p.accumulation[pixel] = sum;
 
     // Guides for the denoiser: the first hit's albedo and shading normal (camera space: x right, y up)
     if (p.settings.denoise) {
@@ -69,7 +70,11 @@ __device__ inline void renderPixel(int x, int y, const FrameParams& p) {
                 + Color3f(dot(n, p.camera.right), dot(n, p.camera.trueUp), -dot(n, p.camera.forward));
         }
     }
-    p.display[pixel] = toDisplayPixel(sum / (float)p.sampleIndex, p.settings.tonemap);
+    const Color3f radiance = traceRay<mode>(ray, p, sampler);
+    const Color3f sum = p.accumulation[pixel] + radiance;
+    p.accumulation[pixel] = sum;
+    if (p.display)
+        p.display[pixel] = toDisplayPixel(sum / (float)p.sampleIndex, p.settings.tonemap);
 }
 
 } // namespace futaba

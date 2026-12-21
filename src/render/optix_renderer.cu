@@ -24,11 +24,11 @@ struct OptixRenderer {
     CUdeviceptr             d_params = 0;
     bool                    ready    = false;
 
-    bool init() {
+    explicit OptixRenderer(const char* entry) {
         std::ifstream file(FUTABA_OPTIX_PTX);
         if (!file) {
             std::fprintf(stderr, "OptiX: cannot open %s\n", FUTABA_OPTIX_PTX);
-            return false;
+            return;
         }
         std::stringstream ss;
         ss << file.rdbuf();
@@ -47,13 +47,13 @@ struct OptixRenderer {
         if (optixModuleCreate(optixContext(), &moduleOptions, &pipelineOptions, ptx.c_str(), ptx.size(),
                               log, &logSize, &module) != OPTIX_SUCCESS) {
             std::fprintf(stderr, "OptiX module: %s\n", log);
-            return false;
+            return;
         }
 
         OptixProgramGroupDesc desc[3] = {};
         desc[0].kind                         = OPTIX_PROGRAM_GROUP_KIND_RAYGEN;
         desc[0].raygen.module                = module;
-        desc[0].raygen.entryFunctionName     = "__raygen__render";
+        desc[0].raygen.entryFunctionName     = entry;
         desc[1].kind                         = OPTIX_PROGRAM_GROUP_KIND_MISS;
         desc[1].miss.module                  = module;
         desc[1].miss.entryFunctionName       = "__miss__none";
@@ -95,19 +95,26 @@ struct OptixRenderer {
 
         CUDA_CHECK(cudaMalloc((void**)&d_params, sizeof(FrameParams)));
         ready = true;
-        return true;
     }
 };
+
+OptixRenderer& rendererFor(IntegratorType type) {
+    if (type == IntegratorType::Path) {
+        static OptixRenderer path("__raygen__path");
+        return path;
+    }
+    if (type == IntegratorType::VolPath) {
+        static OptixRenderer volpath("__raygen__volpath");
+        return volpath;
+    }
+    static OptixRenderer diagnostic("__raygen__diagnostic");
+    return diagnostic;
+}
 
 } // namespace
 
 bool launchOptix(const FrameParams& params) {
-    static OptixRenderer renderer;
-    static bool tried = false;
-    if (!tried) {
-        tried = true;
-        renderer.init();
-    }
+    OptixRenderer& renderer = rendererFor(params.settings.integrator);
     if (!renderer.ready)
         return false;
 

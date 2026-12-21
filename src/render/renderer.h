@@ -5,6 +5,7 @@
 #include "perspective.cuh"
 #include "scene.cuh"
 #include "tonemap.cuh"
+#include "light_sampler.cuh"
 
 namespace futaba {
 
@@ -22,6 +23,8 @@ enum class IntegratorType : int {
 
 struct RenderSettings {
     IntegratorType integrator     = IntegratorType::Normals;
+    LightSamplerType lightSampler = LightSamplerType::Power;
+
     int            maxDepth       = 5;
     int            rrDepth        = 5;
     bool           antialiasing   = true;
@@ -33,7 +36,7 @@ struct RenderSettings {
 };
 
 // Adds one sample per pixel to `film` and writes the tonemapped average
-// to `display` (width * height RGBA8 pixels in device memory).
+// to `display` when supplied (width * height RGBA8 pixels in device memory).
 void renderFrame(const Scene&            scene,
                  const PerspectiveCamera& camera,
                  const RenderSettings&    settings,

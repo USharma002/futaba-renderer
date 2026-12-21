@@ -12,7 +12,7 @@ Single-bounce integrators for inspecting a scene. All have the same `sample(ray,
 | `ao` | `AO` | Ambient occlusion, one uniform hemisphere ray per sample |
 | `phong` | `Phong` | Phong shading under a fixed directional light |
 | `primitives` | `Primitives` | A colour per triangle |
-| `heatmap` | `Heatmap` | Nodes of the software TLAS and BLAS visited by the primary ray |
+| `heatmap` | `Heatmap` | Nodes of the software TLAS and BLAS visited by the primary ray, on a log scale |
 
 ## Ambient occlusion
 

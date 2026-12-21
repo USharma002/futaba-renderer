@@ -21,7 +21,7 @@ A `shapegroup` defines meshes once. Each `instance` adds one `MeshInstance` per 
 <text x="238" y="106">emitters: vector&lt;Emitter&gt;</text><text x="238" y="121">media: vector&lt;Medium&gt;</text>
 <text x="238" y="136">densities: vector&lt;float&gt;</text><text x="238" y="151">blackbody: vector&lt;Color3f&gt;</text>
 <text x="238" y="166">textures: vector&lt;Texture&gt;</text><text x="238" y="181">texels: vector&lt;uint32_t&gt;</text>
-<text x="238" y="196">environmentId, cameraMedium: int</text><text class="muted" x="238" y="211">camera, film, sampler, integrator…</text>
+<text x="238" y="196">environmentId: int</text><text class="muted" x="238" y="211">camera, film, sampler, integrator…</text>
 </g>
 <rect class="cls" height="107" width="170" x="24" y="235"></rect><rect class="hdr" height="22" width="170" x="24" y="235"></rect>
 <text class="label" text-anchor="middle" x="109" y="251">Mesh</text>

@@ -18,6 +18,7 @@ void renderFrame(const Scene&             scene,
 
     FrameParams params;
     params.scene                    = scene;
+    params.scene.lightSampler.type  = settings.lightSampler;
     params.scene.use_vertex_normals = settings.vertexNormals;
     params.camera                   = camera;
     params.settings                 = settings;

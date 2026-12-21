@@ -3,9 +3,19 @@
 
 extern "C" __constant__ futaba::FrameParams params;
 
-extern "C" __global__ void __raygen__render() {
+extern "C" __global__ void __raygen__path() {
     const uint3 idx = optixGetLaunchIndex();
-    futaba::renderPixel((int)idx.x, (int)idx.y, params);
+    futaba::renderPixel<futaba::Raygen::Path>(idx.x, idx.y, params);
+}
+
+extern "C" __global__ void __raygen__volpath() {
+    const uint3 idx = optixGetLaunchIndex();
+    futaba::renderPixel<futaba::Raygen::VolPath>(idx.x, idx.y, params);
+}
+
+extern "C" __global__ void __raygen__diagnostic() {
+    const uint3 idx = optixGetLaunchIndex();
+    futaba::renderPixel<futaba::Raygen::Diagnostic>(idx.x, idx.y, params);
 }
 
 extern "C" __global__ void __closesthit__triangle() {

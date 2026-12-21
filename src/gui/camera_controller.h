@@ -5,7 +5,7 @@
 
 namespace futaba {
 
-// Fly camera: WASD to move, Q/E for down/up, Shift to go faster,
+// Fly camera: WASD to move, Q/E for down/up, Shift to go faster, Ctrl to go slower,
 // mouse drag to look around, scroll to zoom.
 class CameraController {
 public:
@@ -23,6 +23,9 @@ public:
     bool update(float deltaSeconds);
     bool rotate(float dxPixels, float dyPixels);
     bool zoom(float scrollAmount);
+
+    float moveSpeed() const { return m_moveSpeed; }
+    void  setMoveSpeed(float unitsPerSecond) { m_moveSpeed = unitsPerSecond; }
 
     float fov() const { return m_fov; }
     void  setFov(float fov);

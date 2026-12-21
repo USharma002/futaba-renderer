@@ -34,9 +34,6 @@ The scene in device memory. Passed to kernels by value; the `set*` functions and
 *field* **blackbody** : [Color3f](math.md#api-Vector3)\*
 :   Device array of the colour tables of emissive grid media; see [BlackbodyEmission](media.md#api-BlackbodyEmission)
 
-*field* **cameraMedium** : int
-:   Medium the camera is in, or −1 for vacuum
-
 *field* **optix** : [OptixAccel](#api-OptixAccel)
 :   Acceleration structure used for rendering
 

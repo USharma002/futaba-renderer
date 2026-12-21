@@ -7,6 +7,7 @@
 #include "scene_loader.h"
 
 #include <nanogui/nanogui.h>
+#include <stb_image.h>
 #include <filesystem>
 
 namespace futaba {
@@ -30,9 +31,20 @@ Viewer::Viewer(int width, int height)
         m_cameraController.setFocusDistance(distance);
         cameraChanged();
     };
+    callbacks.moveSpeedChanged = [this](float unitsPerSecond) {
+        m_cameraController.setMoveSpeed(unitsPerSecond);
+    };
     m_panel = std::make_unique<SettingsPanel>(this, m_settings, callbacks);
     m_panel->setFov(m_cameraController.fov());
     m_panel->setLens(m_cameraController.aperture(), m_cameraController.focusDistance());
+
+    GLFWimage icon;
+    int channels = 0;
+    icon.pixels = stbi_load(FUTABA_ICON, &icon.width, &icon.height, &channels, 4);
+    if (icon.pixels) {
+        glfwSetWindowIcon(glfwWindow(), 1, &icon);
+        stbi_image_free(icon.pixels);
+    }
 
     setVisible(true);
     performLayout();
@@ -128,6 +140,16 @@ void Viewer::loadScene(const std::string& path) {
                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
     loaded.upload(m_scene);
 
+    // Move speed defaults to 10% of the scene box's largest side per second
+    const AABB bounds = futaba::computeSceneBounds(loaded);
+    float largestSide = 1.f;
+    if (!bounds.isEmpty())
+        largestSide = fmaxf(maxComponent(bounds.max - bounds.min), 1e-3f);
+
+    m_panel->setMoveSpeedRange(0.001f * largestSide, 10.f * largestSide);
+    m_cameraController.setMoveSpeed(0.1f * largestSide);
+    m_panel->setMoveSpeed(m_cameraController.moveSpeed());
+
     if (loaded.hasCamera) {
         m_cameraController.lookAt(loaded.camOrigin, loaded.camTarget,
                                   loaded.camUp, loaded.camFov);
@@ -139,7 +161,7 @@ void Viewer::loadScene(const std::string& path) {
     if (loaded.maxDepth > 0)
         m_panel->setMaxDepth(loaded.maxDepth);
     m_panel->setSceneInfo(std::filesystem::path(path).filename().string(),
-                          loaded.renderedTriangleCount(), loaded.triangles.size());
+                          loaded.renderedTriangleCount(), loaded.faces.size());
     cameraChanged();
 }
 
