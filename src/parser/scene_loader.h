@@ -52,6 +52,7 @@ struct LoadedScene {
 
     int         sampleCount = 0;   // <sampler> sample_count; 0 if not given
     int         maxDepth    = 0;   // <integrator> max_depth; -1 is unlimited, 0 if not given
+    int         rrDepth     = 0;   // <integrator> rr_depth; 0 if not given
 
     std::string integrator;        // <integrator> type, e.g. "path"; empty if not given
 
@@ -79,6 +80,6 @@ AABB  computeSceneBounds(const LoadedScene& s);
 float computeSceneRadius(const LoadedScene& s);
 
 // Prints a summary of the loaded scene and its warnings to stdout.
-void printSceneInfo(const LoadedScene& scene, const std::string& xmlPath, double loadMs);
+void printSceneInfo(const LoadedScene& scene, const std::string& xmlPath, double loadMs, LightSamplerType lightSampler);
 
 } // namespace futaba

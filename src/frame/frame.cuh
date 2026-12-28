@@ -46,21 +46,12 @@ struct Frame {
         t = Vector3f(b, sign + n.y * n.y * a, -n.y);
     }
 
-    // The functions below take vectors in local coordinates
-    HD static float cos_theta(const Vector3f& v) {
-        return v.z;
-    }
-
-    HD static float abs_cos_theta(const Vector3f& v) {
-        return fabsf(v.z);
-    }
-
-    // Mirror reflection about the normal
+    // Mirror reflection about the normal, in local coordinates
     HD static Vector3f reflect(const Vector3f& v) {
         return Vector3f(-v.x, -v.y, v.z);
     }
 
-    // Refracts wo through the surface; eta is the IOR on wo's side over the IOR
+    // Refracts the local wo through the surface; eta is the IOR on wo's side over the IOR
     // on the other side. Returns false on total internal reflection.
     HD static bool refract(const Vector3f& wo, float eta, Vector3f& wi) {
 

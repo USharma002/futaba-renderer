@@ -8,6 +8,8 @@ namespace nanogui {
 class Screen;
 class Widget;
 class Window;
+class Button;
+class ComboBox;
 class Label;
 class Slider;
 template <typename Scalar> class IntBox;
@@ -35,14 +37,17 @@ public:
     void setSceneInfo(const std::string& name, size_t renderedTriangles, size_t storedTriangles);
     void setFov(float fov);
     void setLens(float aperture, float focusDistance);
+    void setLensRange(float maxAperture, float minFocusDistance, float maxFocusDistance);
     void setMoveSpeed(float unitsPerSecond);
     void setMoveSpeedRange(float minUnitsPerSecond, float maxUnitsPerSecond);
     void setFps(float fps);
     void setMaxDepth(int depth);
+    void setRrDepth(int depth);
 
     static constexpr int MAX_DEPTH_LIMIT = 4096;
 
 private:
+    void setCollapsed(bool collapsed);
     void addFileButtons();
     void addSceneSection();
     void addIntegratorSection();
@@ -63,15 +68,20 @@ private:
                                bool logarithmic = false);
 
     nanogui::Screen* m_screen;
-    nanogui::Widget* m_window = nullptr;
+    nanogui::Window* m_window = nullptr;
     nanogui::Window* m_renderSettings = nullptr;
     RenderSettings&  m_settings;
     Callbacks        m_callbacks;
+
+    nanogui::Button*   m_collapse   = nullptr;
+    bool               m_collapsed  = false;
+    nanogui::ComboBox* m_integrator = nullptr;
 
     nanogui::Label*  m_sceneLabel    = nullptr;
     nanogui::Label*  m_triangleLabel = nullptr;
     nanogui::Label*  m_fpsLabel      = nullptr;
     nanogui::IntBox<int>* m_maxDepth = nullptr;
+    nanogui::IntBox<int>* m_rrDepth  = nullptr;
     FloatSlider      m_fov;
     FloatSlider      m_aperture;
     FloatSlider      m_focusDistance;

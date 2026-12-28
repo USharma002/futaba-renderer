@@ -18,18 +18,18 @@ struct Conductor {
     HD Conductor(const Color3f& eta, const Color3f& k, const Color3f& specular) : eta(eta), k(k), specular(specular) {}
 
     // Evaluate the BRDF (delta, so always zero)
-    HD Color3f eval(const Vector3f& wo, const BSDFSample& bs) const {
+    HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
         return Color3f(0.f);
     }
 
     // Density of sample() (delta, so always zero)
-    HD float pdf(const Vector3f& wo, const BSDFSample& bs) const {
+    HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
         return 0.f;
     }
 
     /// Draw a sample from the BRDF model
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& s2) const {
-        float cosO = Frame::cos_theta(wo);
+        float cosO = CosTheta(wo);
         if (cosO <= 0) return 0;
 
         bs.wi = Frame::reflect(wo);

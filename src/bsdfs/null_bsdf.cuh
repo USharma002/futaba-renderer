@@ -11,12 +11,12 @@ struct NullBSDF {
     HD NullBSDF() {}
 
     /// Evaluate the BSDF (delta, so always zero)
-    HD Color3f eval(const Vector3f& wo, const BSDFSample& bs) const {
+    HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
         return Color3f(0.f);
     }
 
     /// Density of sample() (delta, so always zero)
-    HD float pdf(const Vector3f& wo, const BSDFSample& bs) const {
+    HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
         return 0.f;
     }
 

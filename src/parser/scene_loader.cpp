@@ -1,10 +1,10 @@
 #include "scene_loader.h"
 #include "scene_parser.h"
+#include "text_reader.h"
 #include "xml_reader.h"
 
 #include <algorithm>
 #include <cstdio>
-#include <fstream>
 #include <iterator>
 #include <map>
 
@@ -28,12 +28,13 @@ bool loadScene(const std::string& xmlPath, LoadedScene& out, std::string& error)
     out = LoadedScene();
 
     // The text is kept to turn error offsets into line numbers
-    std::ifstream file(xmlPath, std::ios::binary);
-    if (!file) {
-        error = "Cannot open " + xmlPath;
+    std::string text;
+    try {
+        text = readFile(xmlPath);
+    } catch (const std::exception& e) {
+        error = e.what();
         return false;
     }
-    const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 
     pugi::xml_document doc;
     const pugi::xml_parse_result result = doc.load_buffer(text.data(), text.size());
@@ -123,11 +124,12 @@ static void printCamera(const LoadedScene& s) {
                lens.axial.x, lens.axial.y, lens.axial.z);
 }
 
-void printSceneInfo(const LoadedScene& s, const std::string& xmlPath, double loadMs) {
+void printSceneInfo(const LoadedScene& s, const std::string& xmlPath, double loadMs, LightSamplerType lightSampler) {
     static const char* bsdfNames[] = { "diffuse", "dielectric", "mirror", "conductor", "roughconductor",
                                        "plastic", "roughplastic", "roughdielectric", "thindielectric",
                                        "microfacet", "null", "diffusetransmission", "principled" };
     static const char* emitterNames[] = { "none", "area", "envmap", "point", "spot" };
+    static const char* lightSamplerNames[] = { "uniform", "power", "bvh" };
 
     size_t withUVs = 0, withNormals = 0;
     for (const Mesh& mesh : s.meshes) {
@@ -161,6 +163,8 @@ void printSceneInfo(const LoadedScene& s, const std::string& xmlPath, double loa
     printf("  Textures   %zu, %.1f M texels (%.0f MB)\n", s.textures.size(),
            s.texels.size() / 1e6, s.texels.size() * sizeof(uint32_t) / (1024.0 * 1024.0));
     printf("  Emitters   %zu: %s\n", s.emitters.size(), s.emitters.empty() ? "none" : countList(emitterCount).c_str());
+    printf("  Lights     %s light sampler\n",
+           (size_t)lightSampler < std::size(lightSamplerNames) ? lightSamplerNames[(size_t)lightSampler] : "?");
 
     if (!s.media.empty())
         printMedia(s);

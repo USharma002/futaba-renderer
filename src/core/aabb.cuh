@@ -30,7 +30,12 @@ struct AABB {
 
     bool isEmpty() const { return min.x > max.x; }
 
-    Point3f centroid() const { return (min + max) * 0.5f; }
+    HD Point3f centroid() const { return (min + max) * 0.5f; }
+
+    float surfaceArea() const {
+        Vector3f e = max - min;
+        return 2.f * (e.x * e.y + e.y * e.z + e.z * e.x);
+    }
 
     // Box around the eight corners moved by M
     AABB transformed(const Matrix4f& M) const {

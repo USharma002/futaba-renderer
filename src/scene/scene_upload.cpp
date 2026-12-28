@@ -1,6 +1,6 @@
 #include "scene_loader.h"
 #include "bvh.cuh"
-
+#include "light_bvh.cuh"
 #include <cmath>
 
 namespace futaba {
@@ -28,7 +28,7 @@ float computeSceneRadius(const LoadedScene& s) {
 // NEE picks lights in proportion to their power
 static void uploadEmitterDistribution(const LoadedScene& s, const std::vector<Emitter>& emitters, Scene& scene) {
     const EmitterContext ctx{ s.meshBuffers(), s.meshes.data(), s.instances.data(),
-                              s.textures.data(), s.texels.data(), nullptr };
+                              s.textures.data(), nullptr };
     std::vector<float> weights(emitters.size());
 
     for (size_t i = 0; i < weights.size(); ++i)
@@ -122,15 +122,65 @@ static void uploadBVH(const LoadedScene& s, Scene& scene) {
     delete[] tlas.indices;
 }
 
+static void uploadLightBVH(const LoadedScene& s, Scene& scene) {
+    std::vector<LightBounds> lights;
+    std::vector<int> lightOffsets(s.emitters.size());
+    const EmitterContext ctx{ s.meshBuffers(), s.meshes.data(), s.instances.data(),
+                            s.textures.data(), nullptr };
+
+    for (size_t emitterId = 0; emitterId < s.emitters.size(); ++emitterId) {
+        const Emitter& emitter = s.emitters[emitterId];
+
+        if (emitter.type == EmitterType::Area) {
+            const Mesh& mesh = s.meshes[s.instances[emitter.area.instanceId].meshId];
+
+            lightOffsets[emitterId] = (int)lights.size() - (int)mesh.faceOffset;
+
+            for (uint32_t i = 0; i < mesh.faceCount; ++i) {
+                const int triangleId = (int)(mesh.faceOffset + i);
+
+                LightBounds lb = emitter.area.bounds(triangleId, ctx);
+                lb.emitterId   = (int)emitterId;
+                lights.push_back(lb);
+            }
+        }
+
+        if (emitter.type == EmitterType::Point) {
+            LightBounds lb = emitter.point.bounds(ctx);
+            lb.emitterId   = (int)emitterId;
+            lights.push_back(lb);
+        }
+
+        if (emitter.type == EmitterType::Spot) {
+            LightBounds lb = emitter.spot.bounds(ctx);
+            lb.emitterId   = (int)emitterId;
+            lights.push_back(lb);
+        }
+    }
+
+    BVHLightSampler sampler;
+    sampler.lightOffsets  = lightOffsets.data();
+    sampler.environmentId = s.environmentId;
+    sampler.build(lights.data(), (uint32_t)lights.size());
+    scene.setLightBVH(sampler, (uint32_t)lights.size());
+
+    delete[] sampler.nodes;
+    delete[] sampler.bitTrails;
+}
+
 void LoadedScene::upload(Scene& scene) const {
     scene.clear();
 
     scene.setGeometry(meshBuffers(), (uint32_t)vertexPositions.size(), (uint32_t)faces.size());
+    // Built before the textures and volumes, since the build needs extra memory for a moment
+    scene.optix.build(scene.vertexPositions, scene.faces, meshes.data(), (uint32_t)meshes.size(),
+                      instances.data(), (uint32_t)instances.size());
+
     scene.setMeshes(meshes.data(), (uint32_t)meshes.size());
     scene.setMaterials(materials.data(), (uint32_t)materials.size());
     scene.setInstances(instances.data(), (uint32_t)instances.size());
     scene.setMedia(media.data(), (uint32_t)media.size(), densities.data(), blackbody.data(), (uint32_t)blackbody.size());
-    scene.setTextures(textures.data(), (uint32_t)textures.size(), texels.data(), (uint32_t)texels.size());
+    scene.setTextures(textures.data(), (uint32_t)textures.size(), texels.data());
 
     std::vector<Emitter> gpuEmitters = emitters;
     if (environmentId >= 0 && gpuEmitters[environmentId].type == EmitterType::Envmap)
@@ -142,9 +192,8 @@ void LoadedScene::upload(Scene& scene) const {
     uploadEmitterDistribution(*this, gpuEmitters, scene);
     uploadEnvmapDistribution(*this, scene);
 
-    scene.optix.build(scene.vertexPositions, scene.faces, meshes.data(), (uint32_t)meshes.size(),
-                      instances.data(), (uint32_t)instances.size());
     uploadBVH(*this, scene);
+    uploadLightBVH(*this, scene);
 }
 
 } // namespace futaba

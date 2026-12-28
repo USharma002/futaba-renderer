@@ -15,13 +15,11 @@ struct EmitterContext {
     const Mesh*                   meshes;       // Mesh object pointing to triangles
     const MeshInstance*           instances;    // Instance defining the Instance properties
     const Texture*                textures;     // Texture list
-    const uint32_t*               texels;       // Actual texels for textures
     const DiscreteDistribution2D* envmapDist;   // over the envmap's pixels, row 0 at the top
 };
 
 struct EmitterSample {
     Point3f  p;
-    Normal3f n;
     Vector3f wi;
     float    dist  = 0.f;
     float    pdf   = 0.f;

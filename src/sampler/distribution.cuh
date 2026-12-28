@@ -5,57 +5,6 @@
 
 namespace futaba {
 
-// Discrete probability distribution over count entries, sampled by inverting its CDF.
-struct DiscreteDistribution1D {
-    float*   cdf   = nullptr;
-    uint32_t count = 0;
-    float    sum   = 0.f;
-
-    /// Build the normalized CDF (count + 1 entries) from n non-negative weights
-    void build(const float* weights, uint32_t n) {
-        count = n;
-        
-        // Will need to delete this in scene.release() !
-        cdf = new float[n + 1];
-        cdf[0] = 0.f;
-        
-        for (uint32_t i = 1; i <= n; ++i){
-            cdf[i] = cdf[i - 1] + weights[i - 1];
-        }
-
-        sum = cdf[n];
-        if (sum <= 0.f) {
-            count = 0;
-            return;
-        }
-
-        for (uint32_t i = 1; i <= n; ++i) cdf[i] /= sum;
-        cdf[n] = 1.f;
-    }
-
-    // Probability of choosing entry i [ p(x = i) ]
-    HD float pmf(uint32_t i) const { 
-        if (i >= count) return 0.f;
-        return cdf[i + 1] - cdf[i];
-    }
-
-    // Sample an entry index and return its probability in pmf
-    HD uint32_t sample(float u, float& pmf) const {
-        uint32_t lo = 0, hi = count;
-        while (lo < hi) {
-            uint32_t mid = (lo + hi) / 2;
-            if (cdf[mid + 1] <= u) lo = mid + 1;
-            else                   hi = mid;
-        }
-        
-        uint32_t i = lo < count ? lo : count - 1;
-
-        pmf = cdf[i + 1] - cdf[i];
-        return i;
-    }
-};
-
-
 // Fills cdf (n + 1 entries) from n weights and returns their sum; uniform if the sum is 0
 inline float buildCDF(const float* weights, uint32_t n, float* cdf) {
     cdf[0] = 0.f;
@@ -80,6 +29,32 @@ HD uint32_t sampleCDF(const float* cdf, uint32_t n, float u, float& pmf) {
     pmf = cdf[i + 1] - cdf[i];
     return i;
 }
+
+// Discrete probability distribution over count entries, sampled by inverting its CDF.
+struct DiscreteDistribution1D {
+    float*   cdf   = nullptr;
+    uint32_t count = 0;
+    float    sum   = 0.f;
+
+    /// Build the normalized CDF (count + 1 entries) from n non-negative weights
+    void build(const float* weights, uint32_t n) {
+        // Will need to delete this in scene.release() !
+        cdf = new float[n + 1];
+        sum = buildCDF(weights, n, cdf);
+        count = sum > 0.f ? n : 0;
+    }
+
+    // Probability of choosing entry i [ p(x = i) ]
+    HD float pmf(uint32_t i) const {
+        if (i >= count) return 0.f;
+        return cdf[i + 1] - cdf[i];
+    }
+
+    // Sample an entry index and return its probability in pmf
+    HD uint32_t sample(float u, float& pmf) const {
+        return sampleCDF(cdf, count, u, pmf);
+    }
+};
 
 // Piecewise-constant density over [0,1)^2 from a row-major grid of width * height weights.
 // x runs along a row, y across rows (row 0 at y = 0).

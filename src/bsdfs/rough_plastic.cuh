@@ -9,6 +9,11 @@
 #include "microfacet_distribution.cuh"
 #include "rough_dielectric.cuh"
 
+#include <algorithm>
+#include <execution>
+#include <iterator>
+#include <numeric>
+
 namespace futaba {
 
 /// Rough plastic: rough dielectric coat over a diffuse base with internal scattering
@@ -30,34 +35,34 @@ struct RoughPlastic {
           transmittance(transmittance), internalReflectance(internalReflectance) {}
 
     /// Evaluate the BRDF model
-    HD Color3f eval(const Vector3f& wo, const BSDFSample& bs) const {
-        float cosO = Frame::cos_theta(wo), cosI = Frame::cos_theta(bs.wi);
+    HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
+        float cosO = CosTheta(wo), cosI = CosTheta(wi);
         if (cosO <= 0 || cosI <= 0) return 0;
 
-        Vector3f wh = bs.wi + wo;
+        Vector3f wh = wi + wo;
         wh = wh / wh.length();
         float F = fresnel(dot(wo, wh), extIOR, intIOR);
-        Color3f spec = specular * (F * distrib.D(wh) * distrib.G(bs.wi, wo, wh) / (4.f * cosI * cosO));
+        Color3f spec = specular * (F * distrib.D(wh) * distrib.G(wi, wo, wh) / (4.f * cosI * cosO));
 
         float tO = lookup(cosO), tI = lookup(cosI);
         return spec + base() * (INV_PI * Sqr(extIOR / intIOR) * tO * tI);
     }
 
     /// Compute the density of sample() for a pair of directions
-    HD float pdf(const Vector3f& wo, const BSDFSample& bs) const {
-        if (Frame::cos_theta(wo) <= 0 || Frame::cos_theta(bs.wi) <= 0) return 0;
+    HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
+        if (CosTheta(wo) <= 0 || CosTheta(wi) <= 0) return 0;
 
-        Vector3f wh = bs.wi + wo;
+        Vector3f wh = wi + wo;
         wh = wh / wh.length();
         float pS = probSpecular(wo);
-        float spec = dot(bs.wi, wh) > 0 ? distrib.pdf(wh) / (4.f * dot(bs.wi, wh)) : 0.f;
+        float spec = dot(wi, wh) > 0 ? distrib.pdf(wh) / (4.f * dot(wi, wh)) : 0.f;
 
-        return pS * spec + (1.f - pS) * Warp::squareToCosineHemispherePdf(bs.wi);
+        return pS * spec + (1.f - pS) * Warp::squareToCosineHemispherePdf(wi);
     }
 
     /// Draw a sample from the BRDF model
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& s2) const {
-        if (Frame::cos_theta(wo) <= 0) return 0;
+        if (CosTheta(wo) <= 0) return 0;
 
         Point2f s = s2;
         float pS = probSpecular(wo);
@@ -73,13 +78,12 @@ struct RoughPlastic {
             bs.wi = Warp::squareToCosineHemisphere(s);
             bs.flags = BXDF_DIFFUSE_REFLECTION;
         }
-        if (Frame::cos_theta(bs.wi) <= 0) return 0;
+        if (CosTheta(bs.wi) <= 0) return 0;
 
-        bs.pdf = pdf(wo, bs);
-        bs.value = eval(wo, bs);
+        bs.pdf = pdf(wo, bs.wi);
         if (bs.pdf <= 0) return 0;
 
-        return bs.value * Frame::cos_theta(bs.wi) / bs.pdf;
+        return eval(wo, bs.wi) * CosTheta(bs.wi) / bs.pdf;
     }
 
     HD Color3f base() const {
@@ -95,7 +99,7 @@ struct RoughPlastic {
     }
 
     HD float probSpecular(const Vector3f& wo) const {
-        float t = lookup(Frame::cos_theta(wo));
+        float t = lookup(CosTheta(wo));
         float d = (diffuse.x + diffuse.y + diffuse.z) / 3.f, s = (specular.x + specular.y + specular.z) / 3.f;
         float w = s / fmaxf(d + s, 1e-6f);
         float pS = (1.f - t) * w, pD = t * (1.f - w);
@@ -108,9 +112,12 @@ inline void precomputeRoughPlastic(Material& m) {
     const int n = 128;
     const float eta = m.intIOR / m.extIOR;
     MicrofacetDistribution distrib(m.distribution, m.alphaU, m.alphaU);
-    double internal = 0;
 
-    for (int j = 0; j < ROUGH_TRANSMITTANCE_RES; ++j) {
+    int rows[ROUGH_TRANSMITTANCE_RES];
+    double internalRows[ROUGH_TRANSMITTANCE_RES];
+    std::iota(std::begin(rows), std::end(rows), 0);
+
+    std::for_each(std::execution::par, std::begin(rows), std::end(rows), [&](int j) {
         float mu = fmaxf(1e-6f, j / float(ROUGH_TRANSMITTANCE_RES - 1));
         Vector3f wi(sqrtf(1.f - mu * mu), 0.f, mu);
         double T = 0, R = 0;
@@ -131,8 +138,10 @@ inline void precomputeRoughPlastic(Material& m) {
         }
 
         m.roughTransmittance[j] = float(T / (n * n));
-        internal += R / (n * n) * mu;
-    }
+        internalRows[j] = R / (n * n) * mu;
+    });
+
+    const double internal = std::accumulate(std::begin(internalRows), std::end(internalRows), 0.0);
     m.roughInternalReflectance = float(2.0 * internal / ROUGH_TRANSMITTANCE_RES);
 }
 

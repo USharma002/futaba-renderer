@@ -158,6 +158,13 @@ Matrix4f parseTransform(const pugi::xml_node& node) {
     return transform;
 }
 
+Matrix4f parseToWorld(const pugi::xml_node& node) {
+    Matrix4f toWorld;
+    for (const pugi::xml_node& child : node.children("transform"))
+        toWorld = parseTransform(child);
+    return toWorld;
+}
+
 static void substituteDefaults(pugi::xml_node node, const std::vector<std::pair<std::string, std::string>>& defaults) {
     for (pugi::xml_attribute attribute : node.attributes()) {
         std::string value = attribute.value();

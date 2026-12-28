@@ -27,7 +27,7 @@ struct GridMedium {
     // Advance in block-local coordinates so distant grids retain small free paths.
     HD static float nextDistance(float distance, float majorant, Sampler& sampler) {
         const float step = -log1pf(-sampler.next1D()) / majorant;
-        return fmaxf(distance + step, nextafterf(distance, INFINITY));
+        return fmaxf(distance + step, nextafterf(distance, infinity()));
     }
 
     // Spectral delta tracking (Kutz et al. 2017); emission is added at every tentative collision

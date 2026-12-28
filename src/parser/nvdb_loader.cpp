@@ -2,9 +2,12 @@
 
 #include <NanoVDB.h>
 #include <stb_image.h>
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <execution>
 #include <fstream>
+#include <numeric>
 #include <stdexcept>
 
 namespace futaba {
@@ -133,11 +136,14 @@ DenseVolume loadNanoVDB(const std::string& path, const std::string& gridName) {
 
     // ReadAccessor returns 0 for negative x indices with this NanoVDB header
     const nanovdb::FloatTree& tree = grid.tree();
-    size_t index = 0;
-    for (int z = 0; z < dim[2]; ++z)
+    std::vector<int> slices(dim[2]);
+    std::iota(slices.begin(), slices.end(), 0);
+    std::for_each(std::execution::par, slices.begin(), slices.end(), [&](int z) {
+        float* value = &volume.values[(size_t)z * dim[0] * dim[1]];
         for (int y = 0; y < dim[1]; ++y)
             for (int x = 0; x < dim[0]; ++x)
-                volume.values[index++] = tree.getValue(nanovdb::Coord(low[0] + x, low[1] + y, low[2] + z));
+                *value++ = tree.getValue(nanovdb::Coord(low[0] + x, low[1] + y, low[2] + z));
+    });
 
     const double ox = low[0] - 0.5, oy = low[1] - 0.5, oz = low[2] - 0.5;
     const Point3f  origin = indexToWorld(grid, ox, oy, oz);

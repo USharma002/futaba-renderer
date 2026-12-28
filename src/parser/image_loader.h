@@ -7,9 +7,15 @@
 
 namespace futaba {
 
-// PNG/JPG/BMP/TGA as 8-bit (SRGB8, or Linear8 if raw), HDR and EXR as RGB9E5.
-// One word per pixel, row 0 at the top. Throws on failure.
-void loadImage(const std::string& path, bool raw, int& width, int& height,
-               std::vector<uint32_t>& texels, TexelFormat& format);
+// One word per pixel, row 0 at the top
+struct Image {
+    int                   width  = 0;
+    int                   height = 0;
+    TexelFormat           format = TexelFormat::SRGB8;
+    std::vector<uint32_t> texels;
+};
+
+// PNG, JPG, BMP and TGA as SRGB8, HDR and EXR as RGB9E5. Throws on failure.
+Image loadImage(const std::string& path);
 
 } // namespace futaba

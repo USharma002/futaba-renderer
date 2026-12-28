@@ -17,24 +17,23 @@ struct Diffuse {
     HD Diffuse(const Color3f& a) : albedo(a) {}
 
     /// Evaluate the BRDF model
-    HD Color3f eval(const Vector3f& wo, const BSDFSample& bs) const {
-        if(Frame::cos_theta(wo) <= 0 || Frame::cos_theta(bs.wi) <= 0) return 0;
+    HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
+        if(CosTheta(wo) <= 0 || CosTheta(wi) <= 0) return 0;
 
         return albedo * INV_PI;
     }
 
     /// Compute the density of sample() for a pair of directions
-    HD float pdf(const Vector3f& wo, const BSDFSample& bs) const {
-        if(Frame::cos_theta(wo) <= 0 || Frame::cos_theta(bs.wi) <= 0) return 0;
-        return Warp::squareToCosineHemispherePdf(bs.wi);
+    HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
+        if(CosTheta(wo) <= 0 || CosTheta(wi) <= 0) return 0;
+        return Warp::squareToCosineHemispherePdf(wi);
     }
 
     /// Draw a sample from the BRDF model
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& s2) const {
         bs.wi = Warp::squareToCosineHemisphere(s2);
         bs.flags = BXDF_DIFFUSE_REFLECTION;
-        bs.pdf = pdf(wo, bs);
-        bs.value = eval(wo, bs);
+        bs.pdf = pdf(wo, bs.wi);
 
         return bs.pdf > 0.f ? albedo : Color3f(0.f);
     }

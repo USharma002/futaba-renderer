@@ -20,6 +20,9 @@ PropertyList parseProperties(const pugi::xml_node& node);
 // <transform> with translate, scale, rotate, matrix and lookat, applied in order
 Matrix4f parseTransform(const pugi::xml_node& node);
 
+// The last <transform> child of node, or identity
+Matrix4f parseToWorld(const pugi::xml_node& node);
+
 // Mitsuba's <default name="x" value="..."/>: replaces $x in every attribute
 void substituteDefaults(pugi::xml_node root);
 

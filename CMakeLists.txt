@@ -49,6 +49,9 @@ add_executable(futaba
 
     src/parser/scene_loader.cpp
     src/parser/scene_parser.cpp
+    src/parser/scene_parser_media.cpp
+    src/parser/scene_parser_shapes.cpp
+    src/parser/scene_parser_textures.cpp
     src/parser/xml_reader.cpp
     src/scene/scene_upload.cpp
     src/parser/obj_loader.cpp

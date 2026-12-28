@@ -35,6 +35,14 @@ bool integratorFromName(const std::string& name, IntegratorType& type) {
     return true;
 }
 
+bool lightSamplerFromName(const std::string& name, LightSamplerType& type) {
+    if (name.empty() || name == "power") type = LightSamplerType::Power;
+    else if (name == "uniform")          type = LightSamplerType::Uniform;
+    else if (name == "bvh")              type = LightSamplerType::BVH;
+    else return false;
+    return true;
+}
+
 double secondsSince(std::chrono::steady_clock::time_point start) {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 }
@@ -61,6 +69,12 @@ void printProgress(int samplesDone, int samplesTotal, double elapsedSeconds) {
 } // namespace
 
 bool renderOffline(const OfflineOptions& options) {
+    RenderSettings settings;
+    if (!lightSamplerFromName(options.lightSampler, settings.lightSampler)) {
+        fprintf(stderr, "Unknown light sampler '%s'.\n", options.lightSampler.c_str());
+        return false;
+    }
+
     LoadedScene loaded;
     std::string error;
 
@@ -69,7 +83,7 @@ bool renderOffline(const OfflineOptions& options) {
         fprintf(stderr, "Scene load failed: %s\n", error.c_str());
         return false;
     }
-    printSceneInfo(loaded, options.scenePath, secondsSince(loadStart) * 1000.0);
+    printSceneInfo(loaded, options.scenePath, secondsSince(loadStart) * 1000.0, settings.lightSampler);
 
     if (!loaded.hasCamera) {
         fprintf(stderr, "The scene has no camera, nothing to render.\n");
@@ -77,7 +91,6 @@ bool renderOffline(const OfflineOptions& options) {
     }
 
     const std::string integratorName = !options.integrator.empty() ? options.integrator : loaded.integrator;
-    RenderSettings settings;
     settings.vertexNormals = true;
     if (!integratorFromName(integratorName, settings.integrator)) {
         fprintf(stderr, "Unknown integrator '%s'.\n", integratorName.c_str());
@@ -88,6 +101,7 @@ bool renderOffline(const OfflineOptions& options) {
     int depth = options.maxDepth != 0 ? options.maxDepth : (loaded.maxDepth != 0 ? loaded.maxDepth : -1);
     if (depth < 0) depth = kUnlimitedDepth;
     settings.maxDepth = depth;
+    if (loaded.rrDepth > 0) settings.rrDepth = loaded.rrDepth;
 
     const int width  = options.width  > 0 ? options.width  : loaded.filmWidth;
     const int height = options.height > 0 ? options.height : loaded.filmHeight;

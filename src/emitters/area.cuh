@@ -5,12 +5,13 @@
 #include "triangle.cuh"
 #include "surface_interaction.cuh"
 #include "emitter_sample.cuh"
+#include "light_bvh.cuh"
 
 
 namespace futaba{
 
-// Light on instance instanceId. Samples its mesh's triangles uniformly, then a
-// uniform point on the chosen triangle, and moves the sample to world space.
+// Light on instance instanceId. Samples its mesh's triangles uniformly unless the light sampler
+// chose one, then a uniform point on that triangle, and moves the sample to world space.
 struct AreaEmitter{
     Color3f         radiance;
     bool            twoSided;
@@ -21,7 +22,7 @@ struct AreaEmitter{
         if (!twoSided && dot(si.n, si.wo) <= 0.f)
             return Color3f(0.f);
         
-        return textureId >= 0 ? evalTexture(ctx.textures[textureId], ctx.texels, si.uv) : radiance;
+        return textureId >= 0 ? evalTexture(ctx.textures[textureId], si.uv) : radiance;
     }
 
     HD float luminance(const EmitterContext& /*ctx*/) const {
@@ -35,7 +36,8 @@ struct AreaEmitter{
     }
 
     // lightHit is already in world space (Scene::intersect moves it)
-    HD float pdf(const Point3f& ref, const SurfaceInteraction& lightHit, const EmitterContext& ctx) const {
+    HD float pdf(const Point3f& ref, const SurfaceInteraction& lightHit, const EmitterContext& ctx,
+                 bool triangleChosen) const {
         Vector3f d = lightHit.p - ref;
         float dist = length(d);
         if (dist <= 0.f)
@@ -57,20 +59,31 @@ struct AreaEmitter{
             return 0.f;
 
         // p(triangle | mesh) * p(point | triangle), converted to solid angle
-        return (1.0f / mesh.faceCount) * (1.0f / area) * (dist * dist / cosTheta_y);
+        const float trianglePmf = triangleChosen ? 1.f : 1.f / mesh.faceCount;
+        return trianglePmf * (1.0f / area) * (dist * dist / cosTheta_y);
     }
 
-    HD EmitterSample sample(const Point3f& ref, const Point2f& u, const EmitterContext& ctx) const {
+    // triangleId is the triangle the light sampler chose, or -1
+    HD EmitterSample sample(const Point3f& ref, const Point2f& u, const EmitterContext& ctx, int triangleId) const {
         const MeshInstance& inst = ctx.instances[instanceId];
         const Mesh& mesh = ctx.meshes[inst.meshId];
         if (mesh.faceCount == 0)
             return EmitterSample{};
 
-        // u.x picks the triangle, and its remainder is reused for the point
-        uint32_t k = uint32_t(u.x * mesh.faceCount);
-        if (k > mesh.faceCount - 1) k = mesh.faceCount - 1;
-        const float ux_reused = u.x * mesh.faceCount - k;
-        const Triangle tri = mesh.triangle(ctx.buffers, mesh.faceOffset + k);
+        uint32_t face        = (uint32_t)triangleId;
+        float    trianglePmf = 1.f;
+        float    ux_reused   = u.x;
+
+        if (triangleId < 0) {
+            // u.x picks the triangle, and its remainder is reused for the point
+            uint32_t k = uint32_t(u.x * mesh.faceCount);
+            if (k > mesh.faceCount - 1) k = mesh.faceCount - 1;
+            face        = mesh.faceOffset + k;
+            trianglePmf = 1.f / mesh.faceCount;
+            ux_reused   = u.x * mesh.faceCount - k;
+        }
+
+        const Triangle tri = mesh.triangle(ctx.buffers, face);
 
         const float area = tri.area(inst.toWorld);
         if (area <= 0.f)
@@ -96,9 +109,30 @@ struct AreaEmitter{
             return EmitterSample{};
 
         // p(triangle | mesh) * p(point | triangle), converted to solid angle
-        float pdf = (1.0f / mesh.faceCount) * (1.0f / area) * (dist * dist / cosTheta_y);
-        const Color3f Le = textureId >= 0 ? evalTexture(ctx.textures[textureId], ctx.texels, uv) : radiance;
-        return EmitterSample{p, n, wi, dist, pdf, Le};
+        float pdf = trianglePmf * (1.0f / area) * (dist * dist / cosTheta_y);
+        const Color3f Le = textureId >= 0 ? evalTexture(ctx.textures[textureId], uv) : radiance;
+        return EmitterSample{p, wi, dist, pdf, Le};
+    }
+
+    // One triangle of the light, for the light BVH; no power if it has no area
+    LightBounds bounds(int triangleId, const EmitterContext& ctx) const {
+        const MeshInstance& inst = ctx.instances[instanceId];
+        const Triangle tri  = ctx.meshes[inst.meshId].triangle(ctx.buffers, triangleId);
+        const float    area = tri.area(inst.toWorld);
+
+        LightBounds lb;
+        if (area <= 0.f)
+            return lb;
+
+        lb.box.expand(inst.toWorld * tri.p0);
+        lb.box.expand(inst.toWorld * tri.p1);
+        lb.box.expand(inst.toWorld * tri.p2);
+        lb.power      = area * luminance(ctx);
+        lb.normalCone = DirectionCone(inst.toObject.transpose() * tri.normal(), 1.f);
+        lb.cosTheta_e = 0.f;
+        lb.twoSided   = twoSided;
+        lb.triangleId = triangleId;
+        return lb;
     }
 };
 

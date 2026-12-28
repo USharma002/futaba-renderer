@@ -28,7 +28,7 @@ struct AO {
             return Color3f(0.0f);
         }
 
-        float cosTheta = Frame::cos_theta(wi_local);
+        float cosTheta = CosTheta(wi_local);
         Color3f L = cosTheta * INV_PI / Warp::squareToUniformHemispherePdf(wi_local);
         return L;
     }

@@ -1,20 +1,44 @@
 #pragma once
 
+#include <algorithm>
+#include <vector>
+#include <cuda_fp16.h>
 #include <cuda_runtime.h>
 #include "cuda_check.h"
 #include "types.cuh"
 
 namespace futaba {
 
+inline float largestVoxel(const float* values, const Vector3i& resolution) {
+    const size_t count = (size_t)resolution.x * resolution.y * resolution.z;
+    return count == 0 ? 0.f : *std::max_element(values, values + count);
+}
+
+// Whether a grid keeps its precision as half floats, judged by its largest value
+inline bool fitsHalf(float largest) {
+    return largest >= 1e-4f && largest <= 65504.f;
+}
+
 inline cudaTextureObject_t createGridTexture(const float* values, const Vector3i& resolution,
-                                             cudaTextureFilterMode filter) {
-    const cudaChannelFormatDesc channel = cudaCreateChannelDesc<float>();
+                                             cudaTextureFilterMode filter, bool asHalf = false) {
     const cudaExtent extent = make_cudaExtent(resolution.x, resolution.y, resolution.z);
+    const size_t valueSize  = asHalf ? sizeof(__half) : sizeof(float);
+    const void*  source     = values;
+
+    std::vector<__half> halfValues;
+    if (asHalf) {
+        halfValues.resize((size_t)resolution.x * resolution.y * resolution.z);
+        for (size_t i = 0; i < halfValues.size(); ++i)
+            halfValues[i] = __float2half(values[i]);
+        source = halfValues.data();
+    }
+
+    const cudaChannelFormatDesc channel = asHalf ? cudaCreateChannelDescHalf() : cudaCreateChannelDesc<float>();
     cudaArray_t array = nullptr;
     CUDA_CHECK(cudaMalloc3DArray(&array, &channel, extent));
 
     cudaMemcpy3DParms copy = {};
-    copy.srcPtr   = make_cudaPitchedPtr((void*)values, resolution.x * sizeof(float), resolution.x, resolution.y);
+    copy.srcPtr   = make_cudaPitchedPtr((void*)source, resolution.x * valueSize, resolution.x, resolution.y);
     copy.dstArray = array;
     copy.extent   = extent;
     copy.kind     = cudaMemcpyHostToDevice;

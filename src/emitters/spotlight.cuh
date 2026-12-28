@@ -4,6 +4,7 @@
 #include "types.cuh"
 #include "surface_interaction.cuh"
 #include "emitter_sample.cuh"
+#include "light_bvh.cuh"
 
 
 namespace futaba{
@@ -45,7 +46,6 @@ struct SpotLightEmitter{
         Vector3f wi = d / dist;
         
         float cosTheta = clamp(dot(axis, -wi), -1.f, 1.f);
-        Vector3f n  = -wi;
         float pdf = 1.f;
 
         const float f = falloff(cosTheta);
@@ -53,7 +53,7 @@ struct SpotLightEmitter{
             return EmitterSample{};
         Color3f value = intensity * f / (dist * dist);
 
-        EmitterSample es{position, n, wi, dist, pdf, value };
+        EmitterSample es{position, wi, dist, pdf, value };
         es.isDelta = true;
 
         return es;
@@ -68,6 +68,16 @@ struct SpotLightEmitter{
         
         return 0.f;
     }
+
+    LightBounds bounds(const EmitterContext& ctx) const {
+        LightBounds lb;
+        lb.box.expand(position);
+        lb.power      = luminance(ctx);
+        lb.normalCone = DirectionCone(axis, cosBeam);
+        lb.cosTheta_e = cosf(cutoff - acosf(cosBeam));
+        return lb;
+    }
+
 };
 
 }

@@ -65,7 +65,7 @@ struct EnvmapEmitter {
         const Texture& tex = ctx.textures[textureId];
         const float halfRow = 0.5f / tex.height;
         const float v = clamp(uv.y, halfRow, 1.f - halfRow);
-        return scale * evalTexture(tex, ctx.texels, Point2f(uv.x, v));
+        return scale * evalTexture(tex, Point2f(uv.x, v));
     }
 
     // si.wo points back along the ray, so the ray looked towards -si.wo
@@ -102,7 +102,6 @@ struct EnvmapEmitter {
         es.wi    = uvToDirection(uv);
         es.dist  = 2.f * sceneRadius;
         es.p     = ref + es.wi * es.dist;
-        es.n     = -es.wi;
         es.value = radiance(uv, ctx);
         return es;
     }

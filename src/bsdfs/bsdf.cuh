@@ -120,7 +120,6 @@ struct BSDF {
         if (type == BSDF_ID_DIELECTRIC || type == BSDF_ID_THIN_DIELECTRIC || type == BSDF_ID_ROUGH_DIELECTRIC) {
             const Color3f tint = bs.isTransmission() ? specularTransmittance : specularReflectance;
             weight = weight * tint;
-            bs.value = bs.value * tint;
         }
         if (flip) bs.wi.z = -bs.wi.z;
         bs.wi = frame.to_world(bs.wi);
@@ -131,12 +130,11 @@ struct BSDF {
     // f(wo, wi) * |cos theta_i|
     HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
         Vector3f woLocal = frame.to_local(wo);
-        BSDFSample bs;
-        bs.wi = frame.to_local(wi);
-        
+        Vector3f wiLocal = frame.to_local(wi);
+
         if (twoSided && woLocal.z < 0) {
             woLocal.z = -woLocal.z;
-            bs.wi.z = -bs.wi.z;
+            wiLocal.z = -wiLocal.z;
         }
 
         Color3f f = Color3f(0.f);
@@ -145,89 +143,88 @@ struct BSDF {
         switch (type) {
             case BSDF_ID_DIELECTRIC: {
                 Dielectric dielectric(albedo, m.intIOR, m.extIOR);
-                f = dielectric.eval(woLocal, bs);
+                f = dielectric.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_MIRROR: {
                 Mirror mirror(albedo);
-                f = mirror.eval(woLocal, bs);
+                f = mirror.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_MICROFACET: {
                 Microfacet microfacet(albedo, m.intIOR, m.extIOR,
                                       MicrofacetDistribution(m.distribution, alphaU, alphaV));
-                f = microfacet.eval(woLocal, bs);
+                f = microfacet.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_ROUGH_DIELECTRIC: {
                 RoughDielectric roughDielectric(albedo, m.intIOR, m.extIOR,
                                                 MicrofacetDistribution(m.distribution, alphaU, alphaV));
-                f = roughDielectric.eval(woLocal, bs);
-                f = f * (woLocal.z * bs.wi.z < 0.f ? specularTransmittance : specularReflectance);
+                f = roughDielectric.eval(woLocal, wiLocal);
+                f = f * (woLocal.z * wiLocal.z < 0.f ? specularTransmittance : specularReflectance);
                 break;
             }
             case BSDF_ID_THIN_DIELECTRIC: {
                 ThinDielectric thinDielectric(albedo, m.intIOR, m.extIOR);
-                f = thinDielectric.eval(woLocal, bs);
+                f = thinDielectric.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_PLASTIC: {
                 Plastic plastic(albedo, specularReflectance, m.intIOR, m.extIOR, m.nonlinear);
-                f = plastic.eval(woLocal, bs);
+                f = plastic.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_ROUGH_CONDUCTOR: {
                 RoughConductor roughConductor(m.eta / m.extIOR, m.k / m.extIOR, specularReflectance,
                                               MicrofacetDistribution(m.distribution, alphaU, alphaV));
-                f = roughConductor.eval(woLocal, bs);
+                f = roughConductor.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_ROUGH_PLASTIC: {
                 RoughPlastic roughPlastic(albedo, specularReflectance, m.intIOR, m.extIOR, m.nonlinear,
                                           MicrofacetDistribution(m.distribution, alphaU, alphaU),
                                           m.roughTransmittance, m.roughInternalReflectance);
-                f = roughPlastic.eval(woLocal, bs);
+                f = roughPlastic.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_CONDUCTOR: {
                 Conductor conductor(m.eta / m.extIOR, m.k / m.extIOR, specularReflectance);
-                f = conductor.eval(woLocal, bs);
+                f = conductor.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_NULL: {
                 NullBSDF nullBsdf;
-                f = nullBsdf.eval(woLocal, bs);
+                f = nullBsdf.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_DIFFUSE_TRANSMISSION: {
                 DiffuseTransmission diffuseTransmission(albedo, specularTransmittance);
-                f = diffuseTransmission.eval(woLocal, bs);
+                f = diffuseTransmission.eval(woLocal, wiLocal);
                 break;
             }
             case BSDF_ID_PRINCIPLED: {
                 Principled principled(albedo, m);
-                f = principled.eval(woLocal, bs);
+                f = principled.eval(woLocal, wiLocal);
                 break;
             }
             default: {
                 Diffuse diffuse(albedo);
-                f = diffuse.eval(woLocal, bs);
+                f = diffuse.eval(woLocal, wiLocal);
                 break;
             }
         }
 
-        return f * fabsf(Frame::cos_theta(bs.wi));
+        return f * AbsCosTheta(wiLocal);
     }
 
     // Solid-angle density of sample() choosing wi
     HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
         Vector3f woLocal = frame.to_local(wo);
-        BSDFSample bs;
-        bs.wi = frame.to_local(wi);
-        
+        Vector3f wiLocal = frame.to_local(wi);
+
         if (twoSided && woLocal.z < 0) {
             woLocal.z = -woLocal.z;
-            bs.wi.z = -bs.wi.z;
+            wiLocal.z = -wiLocal.z;
         }
 
         const Material& m = *material;
@@ -235,60 +232,60 @@ struct BSDF {
         switch (type) {
             case BSDF_ID_DIELECTRIC: {
                 Dielectric dielectric(albedo, m.intIOR, m.extIOR);
-                return dielectric.pdf(woLocal, bs);
+                return dielectric.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_MIRROR: {
                 Mirror mirror(albedo);
-                return mirror.pdf(woLocal, bs);
+                return mirror.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_MICROFACET: {
                 Microfacet microfacet(albedo, m.intIOR, m.extIOR,
                                       MicrofacetDistribution(m.distribution, alphaU, alphaV));
-                return microfacet.pdf(woLocal, bs);
+                return microfacet.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_ROUGH_DIELECTRIC: {
                 RoughDielectric roughDielectric(albedo, m.intIOR, m.extIOR,
                                                 MicrofacetDistribution(m.distribution, alphaU, alphaV));
-                return roughDielectric.pdf(woLocal, bs);
+                return roughDielectric.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_THIN_DIELECTRIC: {
                 ThinDielectric thinDielectric(albedo, m.intIOR, m.extIOR);
-                return thinDielectric.pdf(woLocal, bs);
+                return thinDielectric.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_PLASTIC: {
                 Plastic plastic(albedo, specularReflectance, m.intIOR, m.extIOR, m.nonlinear);
-                return plastic.pdf(woLocal, bs);
+                return plastic.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_ROUGH_CONDUCTOR: {
                 RoughConductor roughConductor(m.eta / m.extIOR, m.k / m.extIOR, specularReflectance,
                                               MicrofacetDistribution(m.distribution, alphaU, alphaV));
-                return roughConductor.pdf(woLocal, bs);
+                return roughConductor.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_ROUGH_PLASTIC: {
                 RoughPlastic roughPlastic(albedo, specularReflectance, m.intIOR, m.extIOR, m.nonlinear,
                                           MicrofacetDistribution(m.distribution, alphaU, alphaU),
                                           m.roughTransmittance, m.roughInternalReflectance);
-                return roughPlastic.pdf(woLocal, bs);
+                return roughPlastic.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_CONDUCTOR: {
                 Conductor conductor(m.eta / m.extIOR, m.k / m.extIOR, specularReflectance);
-                return conductor.pdf(woLocal, bs);
+                return conductor.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_NULL: {
                 NullBSDF nullBsdf;
-                return nullBsdf.pdf(woLocal, bs);
+                return nullBsdf.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_DIFFUSE_TRANSMISSION: {
                 DiffuseTransmission diffuseTransmission(albedo, specularTransmittance);
-                return diffuseTransmission.pdf(woLocal, bs);
+                return diffuseTransmission.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_PRINCIPLED: {
                 Principled principled(albedo, m);
-                return principled.pdf(woLocal, bs);
+                return principled.pdf(woLocal, wiLocal);
             }
             default: {
                 Diffuse diffuse(albedo);
-                return diffuse.pdf(woLocal, bs);
+                return diffuse.pdf(woLocal, wiLocal);
             }
         }
     }

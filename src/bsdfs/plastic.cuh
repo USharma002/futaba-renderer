@@ -27,8 +27,8 @@ struct Plastic {
     }
 
     /// Evaluate the diffuse part (the specular part is a delta)
-    HD Color3f eval(const Vector3f& wo, const BSDFSample& bs) const {
-        float cosO = Frame::cos_theta(wo), cosI = Frame::cos_theta(bs.wi);
+    HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
+        float cosO = CosTheta(wo), cosI = CosTheta(wi);
         if (cosO <= 0 || cosI <= 0) return 0;
 
         float Fo = fresnel(cosO, extIOR, intIOR), Fi = fresnel(cosI, extIOR, intIOR);
@@ -36,14 +36,14 @@ struct Plastic {
     }
 
     /// Density of sample() choosing the diffuse part
-    HD float pdf(const Vector3f& wo, const BSDFSample& bs) const {
-        if (Frame::cos_theta(wo) <= 0 || Frame::cos_theta(bs.wi) <= 0) return 0;
-        return (1.f - probSpecular(wo)) * Warp::squareToCosineHemispherePdf(bs.wi);
+    HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
+        if (CosTheta(wo) <= 0 || CosTheta(wi) <= 0) return 0;
+        return (1.f - probSpecular(wo)) * Warp::squareToCosineHemispherePdf(wi);
     }
 
     /// Draw a sample from the BSDF model
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& s2) const {
-        float cosO = Frame::cos_theta(wo);
+        float cosO = CosTheta(wo);
         if (cosO <= 0) return 0;
 
         float Fo = fresnel(cosO, extIOR, intIOR);
@@ -54,17 +54,15 @@ struct Plastic {
             bs.wi = Frame::reflect(wo);
             bs.pdf = pS;
             bs.flags = BXDF_SPECULAR_REFLECTION;
-            bs.value = 0;
             return specular * (Fo / pS);
         }
 
         bs.wi = Warp::squareToCosineHemisphere(Point2f((s2.x - pS) / (1.f - pS), s2.y));
         bs.flags = BXDF_DIFFUSE_REFLECTION;
-        bs.pdf = pdf(wo, bs);
-        bs.value = eval(wo, bs);
+        bs.pdf = pdf(wo, bs.wi);
         if (bs.pdf <= 0) return 0;
 
-        return bs.value * Frame::cos_theta(bs.wi) / bs.pdf;
+        return eval(wo, bs.wi) * CosTheta(bs.wi) / bs.pdf;
     }
 
     HD Color3f base() const {
@@ -73,7 +71,7 @@ struct Plastic {
     }
 
     HD float probSpecular(const Vector3f& wo) const {
-        float Fo = fresnel(Frame::cos_theta(wo), extIOR, intIOR);
+        float Fo = fresnel(CosTheta(wo), extIOR, intIOR);
         float d = (diffuse.x + diffuse.y + diffuse.z) / 3.f, s = (specular.x + specular.y + specular.z) / 3.f;
         float w = s / fmaxf(d + s, 1e-6f);
         float pS = Fo * w, pD = (1.f - Fo) * (1.f - w);

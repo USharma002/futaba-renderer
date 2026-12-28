@@ -198,10 +198,6 @@ HD float maxComponent(const Vector3f& v) {
     return FAST_MAX(v.x, FAST_MAX(v.y, v.z));
 }
 
-HD Vector3f lerp(const Vector3f& a, const Vector3f& b, float t) {
-    return a * (1.0f - t) + b * t;
-}
-
 // -----------------------------------------------------------------------------
 // 4x4 matrix, row-major: m[row][column]. Column 3 holds the translation.
 // -----------------------------------------------------------------------------

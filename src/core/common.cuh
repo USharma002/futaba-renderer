@@ -24,17 +24,14 @@ namespace futaba {
 #ifndef INV_FOURPI
 #define INV_FOURPI 0.07957747154594766788f
 #endif
-#ifndef SQRT_TWO
-#define SQRT_TWO 1.41421356237309504880f
-#endif
-#ifndef INV_SQRT_TWO
-#define INV_SQRT_TWO 0.70710678118654752440f
-#endif
 
 // Default minimum distance for new rays, to avoid hitting the surface they
 // start on. Rays from SurfaceInteraction::spawn_ray() offset their origin
 // instead and use mint = 0.
 #define Epsilon 1e-4f
+
+// Shadow rays stop this fraction of the way short of the light.
+#define ShadowEpsilon 1e-3f
 
 // Positive infinity as a float. MSVC's INFINITY macro is 1e300 * 1e300, which
 // nvcc warns about.
@@ -49,11 +46,10 @@ HD float infinity() {
 HD float degToRad(float deg) { return deg * 0.01745329251994329577f; }
 HD float radToDeg(float rad) { return rad * 57.2957795130823208768f; }
 
-// Floating-point modulo whose result is always in [0, b).
-HD float mod(float a, float b) {
-    const float r = fmodf(a, b);
-    return (r < 0.0f) ? r + b : r;
-}
+// Clamp the argument first, so rounding error can't give NaN.
+HD float SafeSqrt(float x) { return sqrtf(fmaxf(0.f, x)); }
+HD float SafeASin(float x) { return asinf(clamp(x, -1.f, 1.f)); }
+HD float SafeACos(float x) { return acosf(clamp(x, -1.f, 1.f)); }
 
 // -----------------------------------------------------------------------------
 // Colour
@@ -76,34 +72,6 @@ HD Color3f toSRGB(const Color3f& c) {
 // -----------------------------------------------------------------------------
 // Geometry
 // -----------------------------------------------------------------------------
-
-// Given a unit vector a, computes unit vectors b and c so that (a, b, c) is an
-// orthonormal basis.
-HD void coordinateSystem(const Vector3f& a, Vector3f& b, Vector3f& c) {
-    if (fabsf(a.x) > fabsf(a.y)) {
-        const float invLen = FAST_RSQRT(a.x * a.x + a.z * a.z);
-        c = Vector3f(a.z * invLen, 0.0f, -a.x * invLen);
-    } else {
-        const float invLen = FAST_RSQRT(a.y * a.y + a.z * a.z);
-        c = Vector3f(0.0f, a.z * invLen, -a.y * invLen);
-    }
-    b = cross(c, a);
-}
-
-// Unit direction from spherical angles; theta is measured from +z.
-HD Vector3f sphericalDirection(float theta, float phi) {
-    float sinTheta, cosTheta, sinPhi, cosPhi;
-#ifdef __CUDA_ARCH__
-    sincosf(theta, &sinTheta, &cosTheta);
-    sincosf(phi, &sinPhi, &cosPhi);
-#else
-    sinTheta = std::sin(theta);
-    cosTheta = std::cos(theta);
-    sinPhi   = std::sin(phi);
-    cosPhi   = std::cos(phi);
-#endif
-    return Vector3f(sinTheta * cosPhi, sinTheta * sinPhi, cosTheta);
-}
 
 HD float length(const Vector3f& v) {
     return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -186,7 +154,10 @@ HD Color3f fresnelConductor(float cosThetaI, const Color3f& eta, const Color3f& 
 }
 HD bool IsInf(float v) { return fabsf(v) == infinity(); }
 HD float CosTheta(const Vector3f& w) { return w.z; }
+HD float AbsCosTheta(const Vector3f& w) { return fabsf(w.z); }
 HD float Cos2Theta(const Vector3f& w) { return w.z * w.z; }
+HD float Sin2Theta(const Vector3f& w) { return fmaxf(0.f, 1.f - Cos2Theta(w)); }
+HD float SinTheta(const Vector3f& w) { return sqrtf(Sin2Theta(w)); }
 HD float Tan2Theta(const Vector3f& w) { return (1.f - Cos2Theta(w)) / Cos2Theta(w); }
 
 HD float CosPhi(const Vector3f& w) {

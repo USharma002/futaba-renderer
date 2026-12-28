@@ -22,33 +22,33 @@ struct Microfacet {
         : albedo(a), intIOR(intIOR), extIOR(extIOR), distrib(distrib) {}
 
     /// Evaluate the BRDF model
-    HD Color3f eval(const Vector3f& wo, const BSDFSample& bs) const {
-        if(Frame::cos_theta(wo) <= 0 || Frame::cos_theta(bs.wi) <= 0) return 0;
+    HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
+        if(CosTheta(wo) <= 0 || CosTheta(wi) <= 0) return 0;
 
-        Vector3f wh = bs.wi + wo;
+        Vector3f wh = wi + wo;
         wh = wh / length(wh);
         float ks = 1.f - maxComponent(albedo);
-        float F = fresnel(dot(wh, bs.wi), extIOR, intIOR);
-        float denom = 4.f * Frame::cos_theta(bs.wi) * Frame::cos_theta(wo);
+        float F = fresnel(dot(wh, wi), extIOR, intIOR);
+        float denom = 4.f * CosTheta(wi) * CosTheta(wo);
 
-        return albedo * INV_PI + Color3f(ks * distrib.D(wh) * F * distrib.G(bs.wi, wo, wh) / denom);
+        return albedo * INV_PI + Color3f(ks * distrib.D(wh) * F * distrib.G(wi, wo, wh) / denom);
     }
 
     /// Compute the density of sample() for a pair of directions
-    HD float pdf(const Vector3f& wo, const BSDFSample& bs) const {
-        if(Frame::cos_theta(wo) <= 0 || Frame::cos_theta(bs.wi) <= 0) return 0;
+    HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
+        if(CosTheta(wo) <= 0 || CosTheta(wi) <= 0) return 0;
 
-        Vector3f wh = bs.wi + wo;
+        Vector3f wh = wi + wo;
         wh = wh / length(wh);
         float ks = 1.f - maxComponent(albedo);
-        float spec = distrib.pdf(wh) / (4.f * dot(wh, bs.wi));
+        float spec = distrib.pdf(wh) / (4.f * dot(wh, wi));
 
-        return ks * spec + (1.f - ks) * Warp::squareToCosineHemispherePdf(bs.wi);
+        return ks * spec + (1.f - ks) * Warp::squareToCosineHemispherePdf(wi);
     }
 
     /// Draw a sample from the BRDF model
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& s2) const {
-        if (Frame::cos_theta(wo) <= 0) return 0;
+        if (CosTheta(wo) <= 0) return 0;
         float ks = 1.f - maxComponent(albedo);
         Point2f s = s2;
 
@@ -63,13 +63,12 @@ struct Microfacet {
             bs.flags = BXDF_DIFFUSE_REFLECTION;
         }
 
-        if (Frame::cos_theta(bs.wi) <= 0) return 0;
+        if (CosTheta(bs.wi) <= 0) return 0;
 
-        bs.pdf = pdf(wo, bs);
-        bs.value = eval(wo, bs);
+        bs.pdf = pdf(wo, bs.wi);
         if (bs.pdf <= 0) return 0;
 
-        return bs.value * Frame::cos_theta(bs.wi) / bs.pdf;
+        return eval(wo, bs.wi) * CosTheta(bs.wi) / bs.pdf;
     }
 };
 

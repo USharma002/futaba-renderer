@@ -29,49 +29,75 @@ static uint32_t encodeRGB9E5(float r, float g, float b) {
     return rm | (gm << 9) | (bm << 18) | ((uint32_t)exp << 27);
 }
 
-void loadImage(const std::string& path, bool raw, int& width, int& height,
-               std::vector<uint32_t>& texels, TexelFormat& format)
-{
-    std::string ext = path.substr(path.find_last_of('.') + 1);
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-
-    if (ext == "exr") {
-        float* rgba = nullptr;
-        const char* err = nullptr;
-        if (LoadEXR(&rgba, &width, &height, path.c_str(), &err) != TINYEXR_SUCCESS) {
-            const std::string msg = err ? err : "unknown error";
-            if (err) FreeEXRErrorMessage(err);
-            throw std::runtime_error("Cannot load EXR '" + path + "': " + msg);
-        }
-        texels.resize((size_t)width * height);
-        for (size_t i = 0; i < texels.size(); ++i)
-            texels[i] = encodeRGB9E5(rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2]);
-        free(rgba);
-        format = TexelFormat::RGB9E5;
-        return;
+// Keeps the first three of each pixel's channels
+static std::vector<uint32_t> packHDR(const float* data, size_t pixelCount, int channels) {
+    std::vector<uint32_t> texels(pixelCount);
+    for (size_t i = 0; i < pixelCount; ++i) {
+        const float* pixel = data + i * channels;
+        texels[i] = encodeRGB9E5(pixel[0], pixel[1], pixel[2]);
     }
+    return texels;
+}
 
-    int channels = 0;
-    if (ext == "hdr") {
-        float* data = stbi_loadf(path.c_str(), &width, &height, &channels, 3);
-        if (!data)
-            throw std::runtime_error("Cannot load image '" + path + "': " + stbi_failure_reason());
-        texels.resize((size_t)width * height);
-        for (size_t i = 0; i < texels.size(); ++i)
-            texels[i] = encodeRGB9E5(data[3 * i], data[3 * i + 1], data[3 * i + 2]);
-        stbi_image_free(data);
-        format = TexelFormat::RGB9E5;
-        return;
+static std::vector<uint32_t> packRGB8(const unsigned char* data, size_t pixelCount) {
+    std::vector<uint32_t> texels(pixelCount);
+    for (size_t i = 0; i < pixelCount; ++i) {
+        const unsigned char* pixel = data + i * 3;
+        texels[i] = (uint32_t)pixel[0] | ((uint32_t)pixel[1] << 8) | ((uint32_t)pixel[2] << 16);
     }
+    return texels;
+}
 
-    unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, 3);
+static Image loadEXR(const std::string& path) {
+    Image image;
+    image.format = TexelFormat::RGB9E5;
+
+    float* data = nullptr;
+    const char* error = nullptr;
+    if (LoadEXR(&data, &image.width, &image.height, path.c_str(), &error) != TINYEXR_SUCCESS) {
+        const std::string message = error ? error : "unknown error";
+        FreeEXRErrorMessage(error);
+        throw std::runtime_error("Cannot load EXR '" + path + "': " + message);
+    }
+    image.texels = packHDR(data, (size_t)image.width * image.height, 4);
+    free(data);
+    return image;
+}
+
+static Image loadHDR(const std::string& path) {
+    Image image;
+    image.format = TexelFormat::RGB9E5;
+
+    float* data = stbi_loadf(path.c_str(), &image.width, &image.height, nullptr, 3);
     if (!data)
         throw std::runtime_error("Cannot load image '" + path + "': " + stbi_failure_reason());
-    texels.resize((size_t)width * height);
-    for (size_t i = 0; i < texels.size(); ++i)
-        texels[i] = (uint32_t)data[3 * i] | ((uint32_t)data[3 * i + 1] << 8) | ((uint32_t)data[3 * i + 2] << 16);
+    image.texels = packHDR(data, (size_t)image.width * image.height, 3);
     stbi_image_free(data);
-    format = raw ? TexelFormat::Linear8 : TexelFormat::SRGB8;
+    return image;
+}
+
+static Image loadRGB8(const std::string& path) {
+    Image image;
+    image.format = TexelFormat::SRGB8;
+
+    unsigned char* data = stbi_load(path.c_str(), &image.width, &image.height, nullptr, 3);
+    if (!data)
+        throw std::runtime_error("Cannot load image '" + path + "': " + stbi_failure_reason());
+    image.texels = packRGB8(data, (size_t)image.width * image.height);
+    stbi_image_free(data);
+    return image;
+}
+
+Image loadImage(const std::string& path) {
+    std::string extension = path.substr(path.find_last_of('.') + 1);
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+                   [](unsigned char c) { return (char)std::tolower(c); });
+
+    if (extension == "exr")
+        return loadEXR(path);
+    if (extension == "hdr")
+        return loadHDR(path);
+    return loadRGB8(path);
 }
 
 } // namespace futaba

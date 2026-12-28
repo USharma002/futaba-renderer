@@ -22,37 +22,37 @@ struct RoughDielectric {
         : albedo(a), intIOR(intIOR), extIOR(extIOR), distrib(distrib) {}
 
     /// Evaluate the BSDF model
-    HD Color3f eval(const Vector3f& wo, const BSDFSample& bs) const {
+    HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
         Vector3f wm;
         float eta;
-        if (!halfVector(wo, bs.wi, wm, eta)) return 0;
+        if (!halfVector(wo, wi, wm, eta)) return 0;
 
-        float cosO = Frame::cos_theta(wo), cosI = Frame::cos_theta(bs.wi);
-        float dO = dot(wo, wm), dI = dot(bs.wi, wm);
+        float cosO = CosTheta(wo), cosI = CosTheta(wi);
+        float dO = dot(wo, wm), dI = dot(wi, wm);
         float F = fresnel(dO, extIOR, intIOR);
-        float DG = distrib.D(wm) * distrib.G(bs.wi, wo, wm);
+        float DG = distrib.D(wm) * distrib.G(wi, wo, wm);
 
         if (cosO * cosI > 0) return albedo * fabsf(F * DG / (4.f * cosI * cosO));
         return albedo * fabsf((1.f - F) * DG * dI * dO / (cosI * cosO * Sqr(dO + eta * dI)));
     }
 
     /// Compute the density of sample() for a pair of directions
-    HD float pdf(const Vector3f& wo, const BSDFSample& bs) const {
+    HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
         Vector3f wm;
         float eta;
-        if (!halfVector(wo, bs.wi, wm, eta)) return 0;
+        if (!halfVector(wo, wi, wm, eta)) return 0;
 
-        float dO = dot(wo, wm), dI = dot(bs.wi, wm);
+        float dO = dot(wo, wm), dI = dot(wi, wm);
         float pm = sampleDistrib(wo).pdf(wm);
         float pR = probR(wo);
 
-        if (Frame::cos_theta(wo) * Frame::cos_theta(bs.wi) > 0) return pR * pm / (4.f * fabsf(dI));
+        if (CosTheta(wo) * CosTheta(wi) > 0) return pR * pm / (4.f * fabsf(dI));
         return (1.f - pR) * pm * fabsf(eta * eta * dI / Sqr(dO + eta * dI));
     }
 
     /// Draw a sample from the BSDF model
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& s2) const {
-        float cosO = Frame::cos_theta(wo);
+        float cosO = CosTheta(wo);
         if (cosO == 0) return 0;
 
         Point2f s = s2;
@@ -66,33 +66,32 @@ struct RoughDielectric {
             bs.wi = wm * (2.f * dot(wo, wm)) - wo;
             bs.eta = 1;
             bs.flags = BXDF_GLOSSY_REFLECTION;
-            if (Frame::cos_theta(bs.wi) * cosO <= 0) return 0;
+            if (CosTheta(bs.wi) * cosO <= 0) return 0;
         } else {
             if (!refract(wo, wm, intIOR / extIOR, bs.wi)) return 0;
             bs.eta = cosO > 0 ? extIOR / intIOR : intIOR / extIOR;
             bs.flags = BXDF_GLOSSY_TRANSMISSION;
-            if (Frame::cos_theta(bs.wi) * cosO >= 0) return 0;
+            if (CosTheta(bs.wi) * cosO >= 0) return 0;
         }
 
-        bs.pdf = pdf(wo, bs);
-        bs.value = eval(wo, bs);
+        bs.pdf = pdf(wo, bs.wi);
         if (bs.pdf <= 0) return 0;
 
-        return bs.value * Frame::abs_cos_theta(bs.wi) / bs.pdf;
+        return eval(wo, bs.wi) * AbsCosTheta(bs.wi) / bs.pdf;
     }
 
     HD float probR(const Vector3f& wo) const {
-        return clamp(fresnel(Frame::cos_theta(wo), extIOR, intIOR), 0.05f, 0.95f);
+        return clamp(fresnel(CosTheta(wo), extIOR, intIOR), 0.05f, 0.95f);
     }
 
     /// Walter's trick: a slightly wider lobe for sampling lowers the weights
     HD MicrofacetDistribution sampleDistrib(const Vector3f& wo) const {
-        float k = 1.2f - 0.2f * sqrtf(Frame::abs_cos_theta(wo));
+        float k = 1.2f - 0.2f * sqrtf(AbsCosTheta(wo));
         return MicrofacetDistribution(distrib.type, distrib.alphaU * k, distrib.alphaV * k);
     }
 
     HD bool halfVector(const Vector3f& wo, const Vector3f& wi, Vector3f& wm, float& eta) const {
-        float cosO = Frame::cos_theta(wo), cosI = Frame::cos_theta(wi);
+        float cosO = CosTheta(wo), cosI = CosTheta(wi);
         if (cosO == 0 || cosI == 0) return false;
 
         eta = cosO * cosI > 0 ? 1.f : (cosO > 0 ? intIOR / extIOR : extIOR / intIOR);

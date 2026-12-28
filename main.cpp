@@ -17,7 +17,8 @@ static void printUsage() {
         "  --depth N          max path depth, -1 for unlimited\n"
         "  --width N          image width\n"
         "  --height N         image height\n"
-        "  --integrator NAME  path, volpath, normals, ao, albedo, depth, phong, primitives, heatmap\n";
+        "  --integrator NAME  path, volpath, normals, ao, albedo, depth, phong, primitives, heatmap\n"
+        "  --light-sampler NAME  uniform, power (default), bvh\n";
 }
 
 int main(int argc, char** argv) {
@@ -34,7 +35,8 @@ int main(int argc, char** argv) {
         else if (!strcmp(arg, "--spp") && more)        options.spp        = std::atoi(argv[++i]);
         else if (!strcmp(arg, "--depth") && more)      options.maxDepth   = std::atoi(argv[++i]);
         else if (!strcmp(arg, "--integrator") && more) options.integrator = argv[++i];
-        else if (!strcmp(arg, "--width") && more)      options.width      = std::atoi(argv[++i]);
+        else if (!strcmp(arg, "--light-sampler") && more) options.lightSampler = argv[++i];
+        else if (!strcmp(arg, "--width") && more)      options.width     = std::atoi(argv[++i]);
         else if (!strcmp(arg, "--height") && more)     options.height     = std::atoi(argv[++i]);
         else if (arg[0] != '-' && options.scenePath.empty()) options.scenePath = arg;
         else {

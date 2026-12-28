@@ -6,6 +6,7 @@
 #include <vector>
 #include <pugixml.hpp>
 #include "scene_loader.h"
+#include "image_loader.h"
 #include "obj_loader.h"
 #include "proplist.h"
 
@@ -28,10 +29,7 @@ private:
     using NodeMap = std::unordered_map<std::string, pugi::xml_node>;
 
     struct DecodedImage {
-        int width = 0;
-        int height = 0;
-        std::vector<uint32_t> pixels;
-        TexelFormat format = TexelFormat::SRGB8;
+        Image image;
         Color3f mean;
         std::string error;
     };
@@ -67,7 +65,8 @@ private:
     pugi::xml_node follow(const pugi::xml_node& node, const NodeMap& nodes, const std::string& what) const;
     bool isTexture(const pugi::xml_node& node) const;
 
-    Texture loadImage(const std::filesystem::path& file, bool raw);
+    static DecodedImage decodeImage(const std::string& file);
+    Texture loadImage(const std::filesystem::path& path, bool raw);
     int addTexture(const Texture& texture);
     int parseTexture(const pugi::xml_node& node, bool raw = false);
 
@@ -83,7 +82,6 @@ private:
 
     bool parseShape(const pugi::xml_node& node, bool inGroup, ShapeDef& shape);
     int shapeMesh(const std::string& type, const PropertyList& props);
-    OBJMesh loadShapeMesh(const std::string& type, const PropertyList& props);
     int addMesh(const OBJMesh& obj);
     void addInstance(const ShapeDef& shape, const Matrix4f& parentToWorld);
     const std::vector<ShapeDef>* parseShapeGroup(const std::string& id);

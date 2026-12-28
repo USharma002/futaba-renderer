@@ -119,7 +119,8 @@ struct MajorantIterator {
     }
 };
 
-inline MajorantGrid createMajorantGrid(const float* voxels, const Vector3i& resolution) {
+// asHalf: the voxels are stored as half floats, so the maxima are rounded the same way
+inline MajorantGrid createMajorantGrid(const float* voxels, const Vector3i& resolution, bool asHalf) {
     const int size = MajorantGrid::blockSize;
     MajorantGrid grid;
     grid.blockCount = Vector3i((resolution.x + size - 1) / size, (resolution.y + size - 1) / size,
@@ -129,15 +130,19 @@ inline MajorantGrid createMajorantGrid(const float* voxels, const Vector3i& reso
     for (int bz = 0; bz < grid.blockCount.z; ++bz)
         for (int by = 0; by < grid.blockCount.y; ++by)
             for (int bx = 0; bx < grid.blockCount.x; ++bx) {
+
                 const int x0 = std::max(bx * size - 1, 0), x1 = std::min((bx + 1) * size, resolution.x - 1);
                 const int y0 = std::max(by * size - 1, 0), y1 = std::min((by + 1) * size, resolution.y - 1);
                 const int z0 = std::max(bz * size - 1, 0), z1 = std::min((bz + 1) * size, resolution.z - 1);
+
                 float largest = 0.f;
+
                 for (int z = z0; z <= z1; ++z)
                     for (int y = y0; y <= y1; ++y)
                         for (int x = x0; x <= x1; ++x)
                             largest = std::max(largest, voxels[((size_t)z * resolution.y + y) * resolution.x + x]);
-                maxima[((size_t)bz * grid.blockCount.y + by) * grid.blockCount.x + bx] = largest;
+                maxima[((size_t)bz * grid.blockCount.y + by) * grid.blockCount.x + bx] =
+                    asHalf ? __half2float(__float2half(largest)) : largest;
             }
 
     grid.texture = createGridTexture(maxima.data(), grid.blockCount, cudaFilterModePoint);

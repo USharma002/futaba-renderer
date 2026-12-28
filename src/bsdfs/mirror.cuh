@@ -16,12 +16,12 @@ struct Mirror {
     HD Mirror(const Color3f& a) : albedo(a) {}
 
     /// Evaluate the BRDF model
-    HD Color3f eval(const Vector3f& /*wo*/, const BSDFSample& /*bs*/) const {
+    HD Color3f eval(const Vector3f& /*wo*/, const Vector3f& /*wi*/) const {
         return Color3f(0.f);
     }
 
     /// Compute the density of sample() for a pair of directions
-    HD float pdf(const Vector3f& /*wo*/, const BSDFSample& /*bs*/) const {
+    HD float pdf(const Vector3f& /*wo*/, const Vector3f& /*wi*/) const {
         return 0.f;
     }
 
@@ -31,7 +31,7 @@ struct Mirror {
         bs.pdf = 1.0f;
         bs.flags = BXDF_SPECULAR_REFLECTION;
 
-        if(Frame::cos_theta(wo) <= 0) bs.pdf = 0.0f;
+        if(CosTheta(wo) <= 0) bs.pdf = 0.0f;
 
         return Color3f(albedo);
     }

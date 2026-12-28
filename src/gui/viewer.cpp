@@ -137,7 +137,8 @@ void Viewer::loadScene(const std::string& path) {
     }
 
     printSceneInfo(loaded, path,
-                   std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+                   std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(),
+                   m_settings.lightSampler);
     loaded.upload(m_scene);
 
     // Move speed defaults to 10% of the scene box's largest side per second
@@ -156,10 +157,20 @@ void Viewer::loadScene(const std::string& path) {
         m_cameraController.setAperture(loaded.camAperture);
         m_cameraController.setFocusDistance(loaded.camFocusDistance);
         m_panel->setFov(m_cameraController.fov());
-        m_panel->setLens(loaded.camAperture, loaded.camFocusDistance);
     }
+
+    // The lens sliders follow the scene's size, and always reach the camera's own values
+    const float aperture = m_cameraController.aperture();
+    const float focusDistance = m_cameraController.focusDistance();
+    m_panel->setLensRange(fmaxf(0.01f * largestSide, aperture),
+                          fminf(0.001f * largestSide, focusDistance),
+                          fmaxf(10.f * largestSide, focusDistance));
+    m_panel->setLens(aperture, focusDistance);
+
     if (loaded.maxDepth > 0)
         m_panel->setMaxDepth(loaded.maxDepth);
+    if (loaded.rrDepth > 0)
+        m_panel->setRrDepth(loaded.rrDepth);
     m_panel->setSceneInfo(std::filesystem::path(path).filename().string(),
                           loaded.renderedTriangleCount(), loaded.faces.size());
     cameraChanged();

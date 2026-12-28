@@ -40,10 +40,12 @@ struct Emitter {
         }
     }
 
-    // Solid-angle density of sample() from ref choosing the point lightHit
-    HD float pdf(const Point3f& ref, const SurfaceInteraction& lightHit, const EmitterContext& ctx) const {
+    // Solid-angle density of sample() from ref choosing the point lightHit.
+    // triangleChosen: the light sampler already picked the triangle
+    HD float pdf(const Point3f& ref, const SurfaceInteraction& lightHit, const EmitterContext& ctx,
+                 bool triangleChosen) const {
         switch (type) {
-            case EmitterType::Area:   return area.pdf(ref, lightHit, ctx);
+            case EmitterType::Area:   return area.pdf(ref, lightHit, ctx, triangleChosen);
             case EmitterType::Envmap: return envmap.pdf(ref, lightHit, ctx);
             case EmitterType::Point:  return point.pdf(ref, lightHit, ctx);
             case EmitterType::Spot:   return spot.pdf(ref, lightHit, ctx);
@@ -72,9 +74,9 @@ struct Emitter {
         }
     }
 
-    HD EmitterSample sample(const Point3f& ref, const Point2f& u, const EmitterContext& ctx) const {
+    HD EmitterSample sample(const Point3f& ref, const Point2f& u, const EmitterContext& ctx, int triangleId) const {
         switch (type) {
-            case EmitterType::Area:   return area.sample(ref, u, ctx);
+            case EmitterType::Area:   return area.sample(ref, u, ctx, triangleId);
             case EmitterType::Envmap: return envmap.sample(ref, u, ctx);
             case EmitterType::Point:  return point.sample(ref, u, ctx);
             case EmitterType::Spot:   return spot.sample(ref, u, ctx);

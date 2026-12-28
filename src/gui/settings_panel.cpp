@@ -11,10 +11,12 @@ SettingsPanel::SettingsPanel(nanogui::Screen* screen, RenderSettings& settings,
                              Callbacks callbacks)
     : m_screen(screen), m_settings(settings), m_callbacks(std::move(callbacks))
 {
-    auto* window = new nanogui::Window(screen, "Settings");
-    window->setPosition(nanogui::Vector2i(15, 15));
-    window->setLayout(new nanogui::GroupLayout(10, 5, 5, 5));
-    m_window = window;
+    m_window = new nanogui::Window(screen, "Settings");
+    m_window->setPosition(nanogui::Vector2i(15, 15));
+    m_window->setLayout(new nanogui::GroupLayout(10, 5, 5, 5));
+
+    m_collapse = new nanogui::Button(m_window->buttonPanel(), "", ENTYPO_ICON_CHEVRON_UP);
+    m_collapse->setCallback([this] { setCollapsed(!m_collapsed); });
 
     addFileButtons();
     addSceneSection();
@@ -24,6 +26,21 @@ SettingsPanel::SettingsPanel(nanogui::Screen* screen, RenderSettings& settings,
     m_fpsLabel = new nanogui::Label(m_window, "FPS: 0.0", "sans-bold");
 
     addRenderSettingsWindow();
+}
+
+// Collapsed, only the title bar and the FPS are left
+void SettingsPanel::setCollapsed(bool collapsed) {
+    m_collapsed = collapsed;
+    for (nanogui::Widget* child : m_window->children())
+        if (child != m_window->buttonPanel() && child != m_fpsLabel)
+            child->setVisible(!collapsed);
+
+    m_integrator->setPushed(false);
+    m_integrator->popup()->setVisible(false);
+
+    m_collapse->setIcon(collapsed ? ENTYPO_ICON_CHEVRON_DOWN : ENTYPO_ICON_CHEVRON_UP);
+    m_window->setFixedWidth(collapsed ? m_window->width() : 0);
+    m_screen->performLayout();
 }
 
 void SettingsPanel::addFileButtons() {
@@ -58,9 +75,9 @@ void SettingsPanel::addSceneSection() {
 void SettingsPanel::addIntegratorSection() {
     new nanogui::Label(m_window, "Integrator", "sans-bold");
 
-    auto* integrator = new nanogui::ComboBox(m_window, {"Path", "Phong", "AO", "Normals", "Albedo", "Depth", "Primitives", "Heatmap", "VolPath"});
-    integrator->setSelectedIndex((int)m_settings.integrator);
-    integrator->setCallback([this](int index) {
+    m_integrator = new nanogui::ComboBox(m_window, {"Path", "Phong", "AO", "Normals", "Albedo", "Depth", "Primitives", "Heatmap", "VolPath"});
+    m_integrator->setSelectedIndex((int)m_settings.integrator);
+    m_integrator->setCallback([this](int index) {
         m_settings.integrator = (IntegratorType)index;
         m_callbacks.restart();
     });
@@ -94,7 +111,7 @@ void SettingsPanel::addIntegratorSection() {
     });
 
     m_maxDepth = addIntBox("Depth", m_settings.maxDepth, MAX_DEPTH_LIMIT);
-    addIntBox("RR", m_settings.rrDepth, MAX_DEPTH_LIMIT);
+    m_rrDepth  = addIntBox("RR", m_settings.rrDepth, MAX_DEPTH_LIMIT);
 }
 
 void SettingsPanel::addRenderSettingsWindow() {
@@ -115,7 +132,8 @@ void SettingsPanel::addRenderSettingsWindow() {
     });
 
     new nanogui::Label(window, "Light sampler", "sans-bold");
-    auto* lightSampler = new nanogui::ComboBox(window, {"Uniform", "Power"});
+    auto* lightSampler = new nanogui::ComboBox(window, {"Uniform", "Power", "LightBVH"});
+    lightSampler->setFixedWidth(140);
     lightSampler->setSelectedIndex((int)m_settings.lightSampler);
     lightSampler->setCallback([this](int index) {
         m_settings.lightSampler = (LightSamplerType)index;
@@ -123,7 +141,7 @@ void SettingsPanel::addRenderSettingsWindow() {
     });
 
     new nanogui::Label(window, "Denoiser", "sans-bold");
-    auto* denoiser = new nanogui::ComboBox(window, {"None", "OptiX Denoiser"});
+    auto* denoiser = new nanogui::ComboBox(window, {"None", "OptiX"});
     denoiser->setSelectedIndex(m_settings.denoise ? 1 : 0);
     denoiser->setCallback([this](int index) {
         m_settings.denoise = index == 1;
@@ -147,10 +165,10 @@ void SettingsPanel::addRenderSettingsWindow() {
 void SettingsPanel::addCameraSection() {
     m_fov = addFloatSlider("FOV", CameraController::kMinFov, CameraController::kMaxFov, "%.1f",
                            [this](float v) { m_callbacks.fovChanged(v); });
-    m_aperture = addFloatSlider("Aperture radius", 0.f, 0.5f, "%.3f",
+    m_aperture = addFloatSlider("Aperture radius", 0.f, 0.5f, "%.3g",
                                 [this](float v) { m_callbacks.apertureChanged(v); });
-    m_focusDistance = addFloatSlider("Focus distance", 0.1f, 20.f, "%.2f",
-                                     [this](float v) { m_callbacks.focusDistanceChanged(v); });
+    m_focusDistance = addFloatSlider("Focus distance", 0.1f, 20.f, "%.3g",
+                                     [this](float v) { m_callbacks.focusDistanceChanged(v); }, true);
     m_moveSpeed = addFloatSlider("Move speed (units/s)", 0.001f, 10.f, "%.3g",
                                  [this](float v) { m_callbacks.moveSpeedChanged(v); }, true);
 }
@@ -172,7 +190,7 @@ SettingsPanel::FloatSlider SettingsPanel::addFloatSlider(const std::string& titl
     s.setRange(minValue, maxValue);
     s.slider->setFixedWidth(100);
     s.label = new nanogui::Label(row, "");
-    s.label->setFixedWidth(45);
+    s.label->setFixedWidth(65);
 
     nanogui::Label* label = s.label;
     s.slider->setCallback([label, format, onChange, logarithmic](float position) {
@@ -235,6 +253,12 @@ void SettingsPanel::setLens(float aperture, float focusDistance) {
     m_aperture.setValue(aperture);
     m_focusDistance.setValue(focusDistance);
 }
+
+void SettingsPanel::setLensRange(float maxAperture, float minFocusDistance, float maxFocusDistance) {
+    m_aperture.setRange(0.f, maxAperture);
+    m_focusDistance.setRange(minFocusDistance, maxFocusDistance);
+}
+
 void SettingsPanel::setMoveSpeed(float unitsPerSecond) {
     m_moveSpeed.setValue(unitsPerSecond);
 }
@@ -246,6 +270,11 @@ void SettingsPanel::setMoveSpeedRange(float minUnitsPerSecond, float maxUnitsPer
 void SettingsPanel::setMaxDepth(int depth) {
     m_settings.maxDepth = depth < MAX_DEPTH_LIMIT ? depth : MAX_DEPTH_LIMIT;
     m_maxDepth->setValue(m_settings.maxDepth);
+}
+
+void SettingsPanel::setRrDepth(int depth) {
+    m_settings.rrDepth = depth < MAX_DEPTH_LIMIT ? depth : MAX_DEPTH_LIMIT;
+    m_rrDepth->setValue(m_settings.rrDepth);
 }
 
 void SettingsPanel::setFps(float fps) {

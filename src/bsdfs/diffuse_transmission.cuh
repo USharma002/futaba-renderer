@@ -23,16 +23,16 @@ struct DiffuseTransmission {
     }
 
     HD static bool sameSide(const Vector3f& a, const Vector3f& b) {
-        return Frame::cos_theta(a) * Frame::cos_theta(b) > 0.f;
+        return CosTheta(a) * CosTheta(b) > 0.f;
     }
 
-    HD Color3f eval(const Vector3f& wo, const BSDFSample& bs) const {
-        return (sameSide(wo, bs.wi) ? reflectance : transmittance) * INV_PI;
+    HD Color3f eval(const Vector3f& wo, const Vector3f& wi) const {
+        return (sameSide(wo, wi) ? reflectance : transmittance) * INV_PI;
     }
 
-    HD float pdf(const Vector3f& wo, const BSDFSample& bs) const {
+    HD float pdf(const Vector3f& wo, const Vector3f& wi) const {
         const float pR = probReflection();
-        return (sameSide(wo, bs.wi) ? pR : 1.f - pR) * fabsf(Frame::cos_theta(bs.wi)) * INV_PI;
+        return (sameSide(wo, wi) ? pR : 1.f - pR) * AbsCosTheta(wi) * INV_PI;
     }
 
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& s2) const {
@@ -43,8 +43,7 @@ struct DiffuseTransmission {
         bs.wi = Warp::squareToCosineHemisphere(u);
         if (sameSide(wo, bs.wi) != reflect) bs.wi.z = -bs.wi.z;
         bs.flags = reflect ? BXDF_DIFFUSE_REFLECTION : BXDF_DIFFUSE_TRANSMISSION;
-        bs.pdf = pdf(wo, bs);
-        bs.value = eval(wo, bs);
+        bs.pdf = pdf(wo, bs.wi);
         return reflect ? reflectance / pR : transmittance / (1.f - pR);
     }
 };

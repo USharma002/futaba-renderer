@@ -4,6 +4,7 @@
 #include "types.cuh"
 #include "surface_interaction.cuh"
 #include "emitter_sample.cuh"
+#include "light_bvh.cuh"
 
 
 namespace futaba{
@@ -37,14 +38,24 @@ struct PointLightEmitter{
             return EmitterSample{};
 
         Vector3f wi = d / dist;
-        Vector3f n  = -wi;
 
         float pdf = 1.f;
-        EmitterSample es{position, n, wi, dist, pdf, intensity / (dist*dist)};
+        EmitterSample es{position, wi, dist, pdf, intensity / (dist*dist)};
         es.isDelta = true;
 
         return es;
     }
+
+    // Shines in every direction, so the normals cover the whole sphere
+    LightBounds bounds(const EmitterContext& ctx) const {
+        LightBounds lb;
+        lb.box.expand(position);
+        lb.power      = luminance(ctx);
+        lb.normalCone = DirectionCone(Vector3f(0.f, 0.f, 1.f), -1.f);
+        lb.cosTheta_e = 0.f;
+        return lb;
+    }
+
 };
 
 }

@@ -34,13 +34,6 @@ struct Ray3f {
     HD void update() { dRcp = Vector3f(1.0f / d.x, 1.0f / d.y, 1.0f / d.z); }
 
     HD Point3f operator()(float t) const { return o + d * t; }
-
-    HD Ray3f reverse() const {
-        Ray3f r(*this);
-        r.d    = -d;
-        r.dRcp = -dRcp;
-        return r;
-    }
 };
 
 using Ray = Ray3f;

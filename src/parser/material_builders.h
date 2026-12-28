@@ -211,7 +211,6 @@ inline Material make_rough_plastic_material(const PropertyList& props) {
     if (m.alphaU != m.alphaV)
         throw std::runtime_error("The 'roughplastic' BSDF does not support anisotropic roughness; use 'alpha'");
     readDistribution(props, m);
-    precomputeRoughPlastic(m);
     return m;
 }
 

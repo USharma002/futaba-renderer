@@ -13,6 +13,7 @@ struct OfflineOptions {
     int         width      = 0;
     int         height     = 0;
     std::string integrator;
+    std::string lightSampler;     // uniform, power or bvh; empty is power
 };
 
 // Loads the scene, renders it at the film resolution and saves an EXR.

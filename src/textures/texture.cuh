@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cuda_runtime.h>
 #include "types.cuh"
 
 namespace futaba {
@@ -15,6 +16,7 @@ enum class TexelFormat : uint32_t {
     SRGB8   = 0,   // 8-bit RGB, sRGB encoded (colour images)
     Linear8 = 1,   // 8-bit RGB, stored as is (raw: normal and bump maps)
     RGB9E5  = 2,   // HDR: 9-bit mantissas with a shared 5-bit exponent (EXR, HDR)
+    Grey8   = 3,   // Linear8 with r = g = b, one channel on the GPU
 };
 
 enum class WrapMode : uint32_t {
@@ -23,7 +25,7 @@ enum class WrapMode : uint32_t {
     Clamp  = 2,
 };
 
-// Bitmap pixels live in one shared array (Scene::texels) with row 0 at the top
+// Bitmap pixels live in one shared array (LoadedScene::texels) with row 0 at the top
 // of the image. uv (0, 0) is the top-left corner, as in Mitsuba.
 struct Texture {
     TextureType type     = TextureType::Bitmap;
@@ -31,9 +33,11 @@ struct Texture {
     WrapMode    wrap     = WrapMode::Repeat;
     bool        bilinear = true;
 
-    uint32_t offset = 0;      // first texel in Scene::texels
+    uint32_t offset = 0;      // first texel in LoadedScene::texels
     int      width  = 0;
     int      height = 0;
+
+    cudaTextureObject_t object = 0;   // bitmap on the GPU, set on upload
 
     // uv' = [uvScale.x uvCross.x; uvCross.y uvScale.y] * uv + uvOffset
     Point2f  uvScale  = Point2f(1.f, 1.f);
@@ -67,42 +71,19 @@ HD Color3f decodeTexel(uint32_t word, TexelFormat format) {
                     (float)((word >> 8)  & 255u) * (1.f / 255.f),
                     (float)((word >> 16) & 255u) * (1.f / 255.f));
 
-    if (format == TexelFormat::Linear8)
+    if (format == TexelFormat::Linear8 || format == TexelFormat::Grey8)
         return c;
     return Color3f(srgbToLinear(c.x), srgbToLinear(c.y), srgbToLinear(c.z));
 }
 
-// A texel index outside [0, size) moved back inside by the wrap mode
-HD int wrapTexel(int index, int size, WrapMode mode) {
-    switch (mode) {
-        case WrapMode::Clamp:
-            return index < 0 ? 0 : (index >= size ? size - 1 : index);
-
-        // Repeats forwards then backwards: 0 1 2 2 1 0 0 1 2 ...
-        case WrapMode::Mirror: {
-            int wrapped = index % (2 * size);
-            if (wrapped < 0) wrapped += 2 * size;
-            return wrapped < size ? wrapped : 2 * size - 1 - wrapped;
-        }
-
-        // Repeat; % can be negative in C++, so shift it back into range
-        default: {
-            const int wrapped = index % size;
-            return wrapped < 0 ? wrapped + size : wrapped;
-        }
-    }
-}
-
-// The decoded texel at integer coordinates (x, y), wrapped into the image
+// The decoded texel at integer coordinates (x, y) inside the image
 HD Color3f texelAt(const Texture& t, const uint32_t* texels, int x, int y) {
-    x = wrapTexel(x, t.width, t.wrap);
-    y = wrapTexel(y, t.height, t.wrap);
     return decodeTexel(texels[t.offset + (uint32_t)y * (uint32_t)t.width + (uint32_t)x],
                        t.format);
 }
 
-// The texture's colour at uv
-HD Color3f evalTexture(const Texture& t, const uint32_t* texels, const Point2f& uvIn) {
+// The texture's colour at uv (bitmaps only on the GPU)
+HD Color3f evalTexture(const Texture& t, const Point2f& uvIn) {
     const Point2f uv(uvIn.x * t.uvScale.x + uvIn.y * t.uvCross.x + t.uvOffset.x,
                      uvIn.x * t.uvCross.y + uvIn.y * t.uvScale.y + t.uvOffset.y);
 
@@ -113,27 +94,14 @@ HD Color3f evalTexture(const Texture& t, const uint32_t* texels, const Point2f& 
         return ((cellX + cellY) & 1) ? t.color1 : t.color0;
     }
 
-    // Position in texels
-    const float x = uv.x * t.width;
-    const float y = uv.y * t.height;
-
-    // Nearest: the texel that contains the position
-    if (!t.bilinear)
-        return texelAt(t, texels, (int)floorf(x), (int)floorf(y));
-
-    // Bilinear: blend the four texels whose centres surround the position.
-    // Texel centres are at +0.5, so shift by 0.5 before taking the first of the four (x0, y0).
-    const float fx = x - 0.5f;
-    const float fy = y - 0.5f;
-    const int   x0 = (int)floorf(fx);
-    const int   y0 = (int)floorf(fy);
-    const float dx = fx - x0;   // weight towards x0 + 1
-    const float dy = fy - y0;   // weight towards y0 + 1
-
-    return texelAt(t, texels, x0,     y0)     * ((1.f - dx) * (1.f - dy))
-         + texelAt(t, texels, x0 + 1, y0)     * (dx * (1.f - dy))
-         + texelAt(t, texels, x0,     y0 + 1) * ((1.f - dx) * dy)
-         + texelAt(t, texels, x0 + 1, y0 + 1) * (dx * dy);
+#ifdef __CUDA_ARCH__
+    const float4 color = tex2D<float4>(t.object, uv.x, uv.y);
+    if (t.format == TexelFormat::Grey8)
+        return Color3f(color.x);
+    return Color3f(color.x, color.y, color.z);
+#else
+    return Color3f(0.f);
+#endif
 }
 
 } // namespace futaba

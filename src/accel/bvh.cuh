@@ -50,11 +50,6 @@ struct BVH {
         subDivide(nodes[0], boxes, centroids, triCount);
     }
 
-    static float surfaceArea(const AABB& box) {
-        Vector3f e = box.max - box.min;
-        return 2.f * (e.x * e.y + e.y * e.z + e.z * e.x);
-    }
-
     // Cheapest split over BINS centroid bins per axis, or infinity if none.
     //     cost = N_left * area(left) + N_right * area(right)
     float findBestSplit(const BVHNode& node, const AABB* boxes, const Point3f* centroids, int& bestAxis, float& bestPos) const {
@@ -80,8 +75,7 @@ struct BVH {
                 const AABB& box = boxes[indices[i]];
                 int b = std::min(BINS - 1, (int)((centroids[indices[i]][axis] - cmin) * scale));
                 binCount[b]++;
-                binBox[b].expand(box.min);
-                binBox[b].expand(box.max);
+                binBox[b].expand(box);
             }
 
             // Count and area on each side of the plane after bin i
@@ -92,20 +86,14 @@ struct BVH {
             for (int i = 0; i < BINS - 1; i++) {
                 leftSum += binCount[i];
                 leftCount[i] = leftSum;
-                if (binCount[i]) {
-                    leftBox.expand(binBox[i].min);
-                    leftBox.expand(binBox[i].max);
-                }
-                leftArea[i] = surfaceArea(leftBox);
+                if (binCount[i]) leftBox.expand(binBox[i]);
+                leftArea[i] = leftBox.surfaceArea();
 
                 const int j = BINS - 1 - i;
                 rightSum += binCount[j];
                 rightCount[j - 1] = rightSum;
-                if (binCount[j]) {
-                    rightBox.expand(binBox[j].min);
-                    rightBox.expand(binBox[j].max);
-                }
-                rightArea[j - 1] = surfaceArea(rightBox);
+                if (binCount[j]) rightBox.expand(binBox[j]);
+                rightArea[j - 1] = rightBox.surfaceArea();
             }
 
             for (int i = 0; i < BINS - 1; i++) {
@@ -125,8 +113,7 @@ struct BVH {
 
         // Bound the node's triangles
         for(int i=node.firstTriIndex; i< node.firstTriIndex + node.triCount; i++){
-            node.aabb.expand(boxes[indices[i]].min);
-            node.aabb.expand(boxes[indices[i]].max);
+            node.aabb.expand(boxes[indices[i]]);
         }
 
         if(node.triCount <= 2) return;
@@ -135,7 +122,7 @@ struct BVH {
         int axis = 0;
         float splitPos = 0.f;
         float splitCost = findBestSplit(node, boxes, centroids, axis, splitPos);
-        if (splitCost >= node.triCount * surfaceArea(node.aabb)) return;
+        if (splitCost >= node.triCount * node.aabb.surfaceArea()) return;
 
         // Move triangles left of the plane to the front
         uint32_t left = node.firstTriIndex;

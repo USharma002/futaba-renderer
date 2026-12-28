@@ -41,12 +41,11 @@ struct BSDFSample {
     Vector3f wi;           // Sampled incident direction (local frame in the models, world from BSDF::sample)
     float    pdf;          // Solid-angle PDF of wi
     float    eta;          // IOR ratio etaI/etaT; 1 for non-transmissive events
-    Color3f  value;        // BSDF value f(wo, wi), without the cosine
     BxDFFlags flags;       // lobe that was sampled
 
     HD BSDFSample()
         : wi(0.f), pdf(0.f),
-          eta(1.f), value(0.f) {}
+          eta(1.f) {}
 
     HD bool is_valid() const { return pdf > 0.f; }
     HD bool isReflection() const   { return flags.isReflective(); }

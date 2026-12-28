@@ -1,10 +1,14 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
+#include <set>
 #include <vector>
 #include <cuda_runtime.h>
 #include "cuda_check.h"
 #include "bsdf.cuh"
+#include "normal_map.cuh"
+#include "bump_map.cuh"
 #include "distribution.cuh"
 #include "emitter.cuh"
 #include "material.cuh"
@@ -14,6 +18,7 @@
 #include "optix_accel.cuh"
 #include "bvh.cuh"
 #include "sampler.cuh"
+#include "image_texture.cuh"
 #include "texture.cuh"
 #include "triangle.cuh"
 
@@ -70,8 +75,6 @@ struct Scene {
     Texture*    textures      = nullptr;
     uint32_t    textureCount  = 0;
 
-    uint32_t*   texels        = nullptr;
-
     OptixAccel optix;
     BVH tlas;
 
@@ -94,7 +97,7 @@ struct Scene {
     }
 
     HD Color3f texture(int textureId, const Point2f& uv) const {
-        return evalTexture(textures[textureId], texels, uv);
+        return evalTexture(textures[textureId], uv);
     }
 
     // Null surfaces always let the ray through. As in Mitsuba's mask, a masked surface lets it
@@ -132,44 +135,11 @@ struct Scene {
         BSDF b;
         b.frame = si.frame;
 
-        // If there is a normal map, its normal replaces the shading normal of si
-        if (m.normalTex >= 0) {
-            Color3f c = texture(m.normalTex, si.uv);                     // rgb in [0, 1]
-            Vector3f d = 2.f * c - 1.f;                                  // [-1, 1], in the surface's axes
-            Vector3f n = normalize(si.frame.to_world(d));                // s*x + t*y + n*z
-            b.frame = Frame(n, si.dpdu);                                 // new normal, s still along u
-        }
-
-        // If there is a bump map, the shading frame follows the bumped normal
-        if (m.bumpTex >= 0) {
-            // Height gradient by central differences, one texel apart
-            const Texture& t = textures[m.bumpTex];
-
-            // One texel as a step in uv, so the differences below sample neighbouring texels
-            const float uRate = sqrtf(Sqr(t.width * t.uvScale.x) + Sqr(t.height * t.uvCross.y));
-            const float vRate = sqrtf(Sqr(t.width * t.uvCross.x) + Sqr(t.height * t.uvScale.y));
-            const float du = uRate > 0.f ? 1.f / uRate : 1e-3f;
-            const float dv = vRate > 0.f ? 1.f / vRate : 1e-3f;
-
-            // Slope of the height map along u and along v
-            const float dhdu = (getLuminance(texture(m.bumpTex, Point2f(si.uv.x + du, si.uv.y))) -
-                                getLuminance(texture(m.bumpTex, Point2f(si.uv.x - du, si.uv.y)))) / (2.f * du);
-            const float dhdv = (getLuminance(texture(m.bumpTex, Point2f(si.uv.x, si.uv.y + dv))) -
-                                getLuminance(texture(m.bumpTex, Point2f(si.uv.x, si.uv.y - dv)))) / (2.f * dv);
-
-            // Tangents of the bumped surface p' = p + h n, in world space (the h dn/du term dropped)
-            const Vector3f n0   = si.frame.n;
-            const Vector3f dpdu = si.dpdu + n0 * (m.bumpScale * dhdu - dot(n0, si.dpdu));
-            const Vector3f dpdv = si.dpdv + n0 * (m.bumpScale * dhdv - dot(n0, si.dpdv));
-
-            // New normal: perpendicular to both tangents, on the same side as n0
-            Vector3f n = cross(dpdu, dpdv);
-            if (dot(n, n) > 0.f) {
-                n = normalize(n);
-                if (dot(n, n0) < 0.f) n = -n;
-                b.frame = Frame(n, dpdu);
-            }
-        }
+        // A normal or bump map replaces the shading frame of si
+        if (m.normalTex >= 0)
+            b.frame = normalMapFrame(si, texture(m.normalTex, si.uv));
+        if (m.bumpTex >= 0)
+            b.frame = bumpMapFrame(si, textures[m.bumpTex], m.bumpScale);
 
         b.type                = m.type;
         b.twoSided            = m.twoSided;
@@ -203,7 +173,7 @@ struct Scene {
     }
 
     HD EmitterContext emitterContext() const {
-        return EmitterContext{ meshBuffers(), meshes, instances, textures, texels, &envmapDist };
+        return EmitterContext{ meshBuffers(), meshes, instances, textures, &envmapDist };
     }
 
     // Radiance emitted by light id at the hit point si
@@ -211,17 +181,19 @@ struct Scene {
         return emitters[id].eval(si, emitterContext());
     }
 
-    // Solid-angle pdf that sampleLight from ref picks the light point si
-    HD float pdfLight(int id, const Point3f& ref, const SurfaceInteraction& si) const {
+    // Solid-angle pdf that sampleLight from ref, with the same n, picks the light point si
+    HD float pdfLight(int id, const Point3f& ref, const Normal3f& n, const SurfaceInteraction& si) const {
         // p(emitter) * p(y | emitter)
-        return lightSampler.pmf(id) * emitters[id].pdf(ref, si, emitterContext());
+        return lightSampler.pmf(ref, n, id, si.prim_id) *
+               emitters[id].pdf(ref, si, emitterContext(), lightSampler.choosesTriangle());
     }
 
-    HD EmitterSample sampleLight(const Point3f& ref, float u1, const Point2f& u2) const {
-        const LightSample ls = lightSampler.sample(u1);
+    // n is the shading normal at ref, zero inside a medium
+    HD EmitterSample sampleLight(const Point3f& ref, const Normal3f& n, float u1, const Point2f& u2) const {
+        const LightSample ls = lightSampler.sample(ref, n, u1);
         if (ls.pmf <= 0.f) return EmitterSample{};
 
-        EmitterSample es = emitters[ls.emitterId].sample(ref, u2, emitterContext());
+        EmitterSample es = emitters[ls.emitterId].sample(ref, u2, emitterContext(), ls.triangleId);
         es.pdf = ls.pmf * es.pdf;
         return es;
     }
@@ -278,13 +250,16 @@ struct Scene {
             if (medium.type != MEDIUM_ID_GRID)
                 continue;
             const float* gridVoxels = voxels + medium.grid.offset;
-            medium.grid.texture = createGridTexture(gridVoxels, medium.grid.resolution, cudaFilterModeLinear);
-            medium.majorants    = createMajorantGrid(gridVoxels, medium.grid.resolution);
+            const bool asHalf = fitsHalf(largestVoxel(gridVoxels, medium.grid.resolution));
+            medium.grid.texture = createGridTexture(gridVoxels, medium.grid.resolution, cudaFilterModeLinear, asHalf);
+            medium.majorants    = createMajorantGrid(gridVoxels, medium.grid.resolution, asHalf);
 
             BlackbodyEmission& emission = medium.emission;
             if (emission.enabled) {
-                emission.temperature.texture = createGridTexture(voxels + emission.temperature.offset,
-                                                                 emission.temperature.resolution, cudaFilterModeLinear);
+                const float* temperatures = voxels + emission.temperature.offset;
+                const Vector3i& resolution = emission.temperature.resolution;
+                emission.temperature.texture = createGridTexture(temperatures, resolution, cudaFilterModeLinear,
+                                                                 fitsHalf(largestVoxel(temperatures, resolution)));
                 emission.table = blackbody + emission.tableOffset;
             }
         }
@@ -298,9 +273,19 @@ struct Scene {
         lightSampler.uniform.emitter_count = count;
     }
 
-    void setTextures(const Texture* data, uint32_t count, const uint32_t* pixels, uint32_t pixelCount) {
-        upload(textures, data, count);
-        upload(texels, pixels, pixelCount);
+    // Bitmaps get their texture objects here. Textures of the same image share one array.
+    void setTextures(const Texture* data, uint32_t count, const uint32_t* texels) {
+        std::vector<Texture> withObjects(data, data + count);
+        std::map<uint32_t, cudaArray_t> arrays;   // by the image's offset in texels
+        for (Texture& texture : withObjects) {
+            if (texture.type != TextureType::Bitmap)
+                continue;
+            cudaArray_t& array = arrays[texture.offset];
+            if (array == nullptr)
+                array = createImageArray(texture, texels);
+            texture.object = createImageTexture(texture, array);
+        }
+        upload(textures, withObjects.data(), count);
         textureCount = count;
     }
 
@@ -309,6 +294,15 @@ struct Scene {
         emitterDist.count = hostDist.count;
         emitterDist.sum   = hostDist.sum;
         upload(emitterDist.cdf, hostDist.cdf, hostDist.count > 0 ? hostDist.count + 1 : 0);
+    }
+
+    void setLightBVH(const BVHLightSampler& host, uint32_t lightCount) {
+        BVHLightSampler& bvh = lightSampler.bvh;
+        upload(bvh.nodes, host.nodes, host.nodeCount);
+        upload(bvh.bitTrails, host.bitTrails, host.nodeCount > 0 ? lightCount : 0);
+        upload(bvh.lightOffsets, host.lightOffsets, emitterCount);
+        bvh.nodeCount     = host.nodeCount;
+        bvh.environmentId = host.environmentId;
     }
 
     void setEnvmapDistribution(const DiscreteDistribution2D& hostDist) {
@@ -363,6 +357,11 @@ struct Scene {
         lightSampler.power.emitterDist.count = 0;
         lightSampler.uniform.emitter_count = 0;
 
+        release(lightSampler.bvh.nodes);
+        release(lightSampler.bvh.bitTrails);
+        release(lightSampler.bvh.lightOffsets);
+        lightSampler.bvh = BVHLightSampler();
+
         release(envmapDist.marginal);
         release(envmapDist.conditional);
         envmapDist.width  = 0;
@@ -371,8 +370,21 @@ struct Scene {
         environmentId = -1;
 
         // Textures
+        std::vector<Texture> hostTextures(textureCount);
+        if (textureCount > 0)
+            CUDA_CHECK(cudaMemcpy(hostTextures.data(), textures, textureCount * sizeof(Texture), cudaMemcpyDeviceToHost));
+        std::set<cudaArray_t> arrays;
+        for (const Texture& texture : hostTextures) {
+            if (texture.object == 0)
+                continue;
+            cudaResourceDesc resource = {};
+            CUDA_CHECK(cudaGetTextureObjectResourceDesc(&resource, texture.object));
+            CUDA_CHECK(cudaDestroyTextureObject(texture.object));
+            arrays.insert(resource.res.array.array);
+        }
+        for (cudaArray_t array : arrays)
+            CUDA_CHECK(cudaFreeArray(array));
         release(textures);
-        release(texels);
         textureCount = 0;
 
         // Acceleration structures
