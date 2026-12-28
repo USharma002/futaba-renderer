@@ -22,6 +22,16 @@
 </figure>
 
 <figure>
+  <a href="images/astral-clocktower.png"><img src="images/astral-clocktower.png" width="2560" height="1494" loading="lazy" alt="Teal light falling in shafts through the round clock face of the Astral Clocktower onto a broken floor between rows of candles"/></a>
+  <figcaption>Astral Clocktower · Light shafts · Bloodborne: The Old Hunters, FromSoftware</figcaption>
+</figure>
+
+<figure>
+  <a href="images/iceberg.png"><img src="images/iceberg.png" width="2134" height="1054" loading="lazy" alt="Three white sailing boats on teal water between sunlit icebergs"/></a>
+  <figcaption>Icebergs · Subsurface scattering · Adapted from the <a href="https://www.blender.org/download/demo-files/">Blender 3.2 splash</a> by Oksana Dobrovolska (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)</figcaption>
+</figure>
+
+<figure>
   <a href="images/forest-valley.png"><img src="images/forest-valley.png" width="2552" height="900" loading="lazy" alt="Sunlit ridges rising above a forest valley filled with blue haze"/></a>
   <figcaption>Mountain valley · Atmospheric scattering · <a href="https://github.com/nvpro-samples/vk_forest_ray_tracing">NVIDIA forest ray tracing</a> assets</figcaption>
 </figure>
