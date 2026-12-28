@@ -55,35 +55,43 @@ In a grey medium these are simply \(\sigma_s/\sigma_t\) and 1.
 In a [grid medium](../media/heterogeneous.md) the free-flight distance has no closed form. The medium finds it by tracking: `Medium::sample` serves the path, and `Medium::transmittance` serves shadow rays.
 
 <figure class="diagram">
-<svg class="dg" role="img" viewBox="0 0 560 201" aria-label="Delta tracking passes through two null events and scatters at the third candidate. Ratio tracking multiplies three factors along a straight shadow ray.">
-  <rect x="124" y="18" width="330" height="162" rx="5" fill="var(--note)"/>
-  <path fill="var(--active)" d="M171 18 H405 V180 H171 Z"/>
-  <path fill="var(--fog)" d="M277 18 H356 V180 H277 Z"/>
+<svg class="dg" role="img" viewBox="0 0 560 235" aria-label="Delta tracking passes through two null events and scatters at the third candidate. Ratio tracking multiplies one factor per candidate along a straight shadow ray.">
+  <rect x="124" y="18" width="330" height="196" rx="5" fill="var(--note)"/>
+  <path fill="var(--active)" d="M171 18 H405 V214 H171 Z"/>
+  <path fill="var(--fog)" d="M277 18 H356 V214 H277 Z"/>
   <text x="10" y="73">Delta tracking</text>
-  <text x="10" y="146">Ratio tracking</text>
+  <text x="10" y="164">Ratio tracking</text>
   <path class="ln" d="M111 69 H322"/>
   <path class="acc" d="M322 69 L390 26" marker-end="url(#dg-arrow-acc)"/>
-  <path class="ln dash" d="M111 142 H488" marker-end="url(#dg-arrow)"/>
+  <path class="ln dash" d="M111 160 H488" marker-end="url(#dg-arrow)"/>
   <g fill="var(--page)" stroke="var(--warn)" stroke-width="1.5">
-    <circle cx="192" cy="69" r="4"/>
-    <circle cx="241" cy="69" r="4"/>
+    <circle cx="186" cy="69" r="4"/>
+    <circle cx="250" cy="69" r="4"/>
     <circle cx="322" cy="69" r="4" fill="var(--warn)"/>
   </g>
   <g fill="var(--ink)">
-    <circle cx="192" cy="142" r="3"/>
-    <circle cx="241" cy="142" r="3"/>
-    <circle cx="322" cy="142" r="3"/>
+    <circle cx="186" cy="160" r="3"/>
+    <circle cx="250" cy="160" r="3"/>
+    <circle cx="322" cy="160" r="3"/>
   </g>
   <g text-anchor="middle">
-    <text x="216" y="52">Null events</text>
+    <text x="218" y="52">Null events</text>
     <text x="322" y="91">Scatter</text>
-    <text x="192" y="127">× 0.8</text>
-    <text x="241" y="127">× 0.6</text>
-    <text x="322" y="127">× 0.25</text>
+    <text x="186" y="116" class="m">σ<tspan dy="4" font-size="10">n</tspan><tspan dy="-4">(p</tspan><tspan dy="4" font-size="10">1</tspan><tspan dy="-4">)</tspan></text>
+    <path class="ln" style="stroke-width: 1.2" d="M164 124 H208 M183 130 H191"/>
+    <text x="186" y="142" class="m">σ</text>
+    <text x="250" y="116" class="m">σ<tspan dy="4" font-size="10">n</tspan><tspan dy="-4">(p</tspan><tspan dy="4" font-size="10">2</tspan><tspan dy="-4">)</tspan></text>
+    <path class="ln" style="stroke-width: 1.2" d="M228 124 H272 M247 130 H255"/>
+    <text x="250" y="142" class="m">σ</text>
+    <text x="322" y="116" class="m">σ<tspan dy="4" font-size="10">n</tspan><tspan dy="-4">(p</tspan><tspan dy="4" font-size="10">3</tspan><tspan dy="-4">)</tspan></text>
+    <path class="ln" style="stroke-width: 1.2" d="M300 124 H344 M319 130 H327"/>
+    <text x="322" y="142" class="m">σ</text>
   </g>
-  <text x="496" y="146">0.12</text>
+  <text x="496" y="165" class="m">T</text>
+  <path class="ln" style="stroke-width: 1.2" d="M164 170 Q164 177 172 177 H246 Q254 177 254 184 Q254 177 262 177 H336 Q344 177 344 170"/>
+  <text x="254" y="200" text-anchor="middle"><tspan class="m">T</tspan> = product of the factors</text>
 </svg>
-<figcaption>For comparison, both rays use the same candidate positions. Delta tracking samples a scattering event or a null event at each point. Ratio tracking keeps the shadow ray straight and multiplies the factors for each color channel. Here one channel gives 0.8 × 0.6 × 0.25 = 0.12.</figcaption>
+<figcaption>For comparison, both rays use the same candidate positions. Delta tracking samples a scattering event or a null event at each point. Ratio tracking keeps the shadow ray straight and multiplies the factors: \(T = \prod_i \sigma_n(p_i)/\bar\sigma\).</figcaption>
 </figure>
 
 ### Delta tracking
@@ -119,27 +127,44 @@ Shadow rays never scatter. Each tentative collision multiplies the transmittance
 The path samples the [phase function](../phase/index.md) for its next direction. Next event estimation works as at surfaces, with the phase function in place of the BSDF and the same MIS weights.
 
 <figure class="diagram">
-<svg aria-label="Delta tracking and next event estimation in a grid medium" class="dg" role="img" viewbox="0 0 640 235">
-<rect fill="var(--accent)" fill-opacity="0.1" height="150" rx="60" stroke="var(--accent)" stroke-dasharray="5 4" width="380" x="110" y="40"></rect>
-<ellipse cx="250" cy="125" fill="var(--accent)" fill-opacity="0.12" rx="110" ry="50"></ellipse>
-<ellipse cx="300" cy="130" fill="var(--accent)" fill-opacity="0.15" rx="60" ry="30"></ellipse>
-<text x="120" y="32">grid medium</text>
-<line class="ln" x1="30" x2="336" y1="150" y2="150"></line>
-<text x="30" y="142">path</text>
-<line class="acc" marker-end="url(#dg-arrow-acc)" x1="340" x2="428" y1="150" y2="64"></line>
-<text text-anchor="end" x="418" y="52">phase sample</text>
-<line class="ln dash" marker-end="url(#dg-arrow)" style="stroke: var(--muted)" x1="340" x2="596" y1="150" y2="37"></line>
-<circle cx="604" cy="33" fill="var(--warn)" r="6"></circle>
-<text text-anchor="middle" x="604" y="20">light</text>
-<text x="548" y="84">shadow ray</text>
-<g fill="var(--muted)"><circle cx="380" cy="132.3" r="2.5"></circle><circle cx="420" cy="114.6" r="2.5"></circle><circle cx="460" cy="96.9" r="2.5"></circle></g>
-<g fill="var(--page)" stroke="var(--warn)" stroke-width="1.5"><circle cx="170" cy="150" r="4"></circle><circle cx="215" cy="150" r="4"></circle><circle cx="262" cy="150" r="4"></circle><circle cx="302" cy="150" r="4"></circle></g>
-<circle cx="340" cy="150" fill="var(--warn)" r="5"></circle>
-<circle cx="130" cy="215" fill="var(--page)" r="4" stroke="var(--warn)" stroke-width="1.5"></circle><text x="140" y="219">null collision</text>
-<circle cx="270" cy="215" fill="var(--warn)" r="5"></circle><text x="281" y="219">scattering</text>
-<circle cx="390" cy="215" fill="var(--muted)" r="2.5"></circle><text x="400" y="219">ratio tracking</text>
+<svg class="dg" viewBox="0 0 640 366" role="img" aria-label="Overview of the volumetric path tracer in a grid medium, with the expression used at each null collision, at the scattering point, for the phase sample, along the shadow ray and at the light">
+  <rect x="80" y="46" width="390" height="236" rx="40" style="fill: var(--accent); fill-opacity: 0.1; stroke: var(--accent); stroke-dasharray: 5 4"/>
+  <ellipse cx="240" cy="160" rx="120" ry="48" style="fill: var(--accent); fill-opacity: 0.12"/>
+  <ellipse cx="295" cy="164" rx="62" ry="29" style="fill: var(--accent); fill-opacity: 0.15"/>
+  <text x="122" y="38" text-anchor="start" style="fill: var(--ink)">grid medium</text>
+  <path d="M10,170 H336" class="ln"/>
+  <text x="10" y="160" text-anchor="start" style="fill: var(--ink)">path</text>
+  <path d="M135,160 q0,-6 6,-6 H154 q6,0 6,-6 q0,6 6,6 H179 q6,0 6,6" class="ln" style="stroke-width: 1.2"/>
+  <foreignObject x="120" y="111" width="80" height="34" style="overflow: visible"><div style="height: 34px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 12px; color: var(--ink)">\(-\dfrac{\ln(1-\xi)}{\bar\sigma}\)</div></foreignObject>
+  <path d="M340,170 L398,100" class="acc" marker-end="url(#dg-arrow-acc)"/>
+  <text x="385" y="70" text-anchor="middle" style="fill: var(--accent)">phase sample</text>
+  <foreignObject x="320" y="77" width="130" height="18" style="overflow: visible"><div style="height: 18px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 12px; color: var(--accent)">\(\omega_i \sim p(\omega_o, \omega_i)\)</div></foreignObject>
+  <path d="M340,170 L584,75" class="ln dash" style="stroke: var(--muted)" marker-end="url(#dg-arrow)"/>
+  <circle cx="385" cy="152.5" r="2.8" style="fill: var(--ink)"/>
+  <circle cx="425" cy="136.9" r="2.8" style="fill: var(--ink)"/>
+  <circle cx="458" cy="124.1" r="2.8" style="fill: var(--ink)"/>
+  <circle cx="594" cy="71" r="6" style="fill: var(--warn)"/>
+  <text x="594" y="14" text-anchor="middle" style="fill: var(--ink)">light sample</text>
+  <foreignObject x="564" y="23" width="60" height="34" style="overflow: visible"><div style="height: 34px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 12px; color: var(--ink)">\(\dfrac{L_e}{p_\text{light}}\)</div></foreignObject>
+  <text x="556" y="142" text-anchor="middle" style="fill: var(--ink)">shadow ray</text>
+  <foreignObject x="491" y="152" width="130" height="40" style="overflow: visible"><div style="height: 40px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 12px; color: var(--ink)">\(T = \displaystyle\prod_i \frac{\sigma_n(p_i)}{\bar\sigma}\)</div></foreignObject>
+  <path d="M185,178 V200" class="thin" style="stroke: var(--warn)"/>
+  <path d="M340,178 V200" class="thin" style="stroke: var(--warn)"/>
+  <circle cx="135" cy="170" r="4.5" style="fill: var(--page); stroke: var(--warn); stroke-width: 1.5"/>
+  <circle cx="185" cy="170" r="4.5" style="fill: var(--page); stroke: var(--warn); stroke-width: 1.5"/>
+  <circle cx="250" cy="170" r="4.5" style="fill: var(--page); stroke: var(--warn); stroke-width: 1.5"/>
+  <circle cx="295" cy="170" r="4.5" style="fill: var(--page); stroke: var(--warn); stroke-width: 1.5"/>
+  <circle cx="340" cy="170" r="5" style="fill: var(--warn)"/>
+  <text x="185" y="214" text-anchor="middle" style="fill: var(--ink)">null collision</text>
+  <foreignObject x="135" y="221" width="100" height="16" style="overflow: visible"><div style="height: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 11px; color: var(--muted)">\(\text{probability } 1 - P_s\)</div></foreignObject>
+  <foreignObject x="120" y="239" width="130" height="36" style="overflow: visible"><div style="height: 36px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 12px; color: var(--ink)">\(\beta \leftarrow \beta\,\dfrac{\sigma_n(p)}{\bar\sigma\,(1 - P_s)}\)</div></foreignObject>
+  <text x="345" y="214" text-anchor="middle" style="fill: var(--ink)">scattering</text>
+  <foreignObject x="295" y="221" width="100" height="16" style="overflow: visible"><div style="height: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 11px; color: var(--muted)">\(\text{probability } P_s\)</div></foreignObject>
+  <foreignObject x="280" y="239" width="130" height="36" style="overflow: visible"><div style="height: 36px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 12px; color: var(--ink)">\(\beta \leftarrow \beta\,\dfrac{\sigma_s(p)}{\bar\sigma\,P_s}\)</div></foreignObject>
+  <text x="320" y="314" text-anchor="middle" style="fill: var(--ink)">light added at the scattering point</text>
+  <foreignObject x="120" y="324" width="400" height="36" style="overflow: visible"><div style="height: 36px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 14px; color: var(--ink)">\(L \leftarrow L + \beta\;p(\omega_o, \omega_\text{light})\;w_\text{light}\;T\;\dfrac{L_e}{p_\text{light}}\)</div></foreignObject>
 </svg>
-<figcaption>Open circles mark null collisions, where the ray continues unchanged. At a real scattering event, the phase function supplies a new direction. Ratio tracking estimates transmittance along the dashed shadow ray to the light.</figcaption>
+<figcaption>One step of the path in a grid medium. \(\beta\) is the throughput and \(w_\text{light}\) the <a href="path.html#multiple-importance-sampling">MIS weight</a>. The brace marks the distance to the next tentative collision. The dots on the shadow ray are the points \(p_i\) of ratio tracking.</figcaption>
 </figure>
 
 A shadow ray multiplies the transmittance of every medium it crosses. What it does at a surface depends on the surface:

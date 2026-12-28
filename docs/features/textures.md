@@ -18,7 +18,7 @@ A `to_uv` transform is applied to the coordinates. As in Mitsuba, uv (0, 0) is t
 | Filtering | Bilinear or nearest |
 
 <figure class="diagram">
-<svg class="dg" role="img" viewBox="0 0 520 232" aria-label="At the same sample position, nearest filtering selects the upper left texel. Bilinear filtering weights the four centers by 45, 15, 30 and 10 percent in reading order.">
+<svg class="dg" role="img" viewBox="0 0 520 232" aria-label="At the same sample position, nearest filtering selects the upper left texel. Bilinear filtering weights the four centers by the products of s, t, 1 - s and 1 - t.">
   <g text-anchor="middle" class="label">
     <text x="130" y="19">Nearest</text>
     <text x="390" y="19">Bilinear</text>
@@ -34,20 +34,21 @@ A `to_uv` transform is applied to the coordinates. As in Mitsuba, uv (0, 0) is t
   <use href="#texel-grid" x="260"/>
   <path fill="var(--accent)" opacity=".18" d="M40 34 h90 v90 h-90 Z"/>
   <path class="acc dash" d="M345 79 H435 V169 H345 Z"/>
-  <path class="acc" d="M85 79 L107.5 115 M345 79 L367.5 115 L435 79 M345 169 L367.5 115 L435 169"/>
+  <path class="acc" d="M85 79 L107.5 115 M345 79 H367.5 V115 H345 Z"/>
   <g fill="var(--warn)" stroke="var(--page)" stroke-width="1.5">
     <circle cx="107.5" cy="115" r="5"/>
     <circle cx="367.5" cy="115" r="5"/>
   </g>
   <g text-anchor="middle">
-    <text x="85" y="64">100%</text>
-    <text x="345" y="64">45%</text>
-    <text x="435" y="64">15%</text>
-    <text x="345" y="193">30%</text>
-    <text x="435" y="193">10%</text>
+    <text x="345" y="64" class="m">(1 − s)(1 − t)</text>
+    <text x="435" y="64" class="m">s(1 − t)</text>
+    <text x="345" y="193" class="m">(1 − s)t</text>
+    <text x="435" y="193" class="m">st</text>
+    <text x="357" y="93" class="m">s</text>
+    <text x="336" y="102" class="m">t</text>
   </g>
 </svg>
-<figcaption>The red point is a quarter of the way right and 40% down from the top-left texel center to the opposite center. Bilinear filtering gives the top-left texel 75% of the horizontal weight and 60% of the vertical weight, for a combined 45%.</figcaption>
+<figcaption>\(s\) and \(t\) are the distances from the top-left texel center to the red point, in texels. Nearest takes the closest texel; bilinear adds up all four with the weights shown.</figcaption>
 </figure>
 
 ## Normal and bump maps

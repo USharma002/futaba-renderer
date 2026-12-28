@@ -13,25 +13,25 @@ Each light computes its power with `power()`; the formulas are on the [emitters 
 When the scene is uploaded, the powers are summed into a cumulative table. `sample(u)` finds the light whose interval contains \(u\) by binary search:
 
 <figure class="diagram">
-<svg class="dg" viewBox="0 0 540 204" role="img" text-anchor="middle" aria-label="Intervals proportional to powers 1, 3 and 2. A sample of 0.25 selects emitter B.">
+<svg class="dg" viewBox="0 0 540 204" role="img" text-anchor="middle" aria-label="Intervals proportional to the powers of three emitters. The sample u selects emitter B.">
   <use href="#dg-box" class="light-mesh" transform="translate(110 55) scale(1.32)"/>
-  <text x="110" y="119">A · P = 1</text>
+  <text x="110" y="119">A · <tspan class="m">P<tspan dy="4" font-size="10">A</tspan><tspan dy="-4">​</tspan></tspan></text>
   <use href="#dg-area-emitter" class="light-selected" transform="translate(270 55) scale(0.74)"/>
-  <text x="270" y="119">B · P = 3</text>
+  <text x="270" y="119">B · <tspan class="m">P<tspan dy="4" font-size="10">B</tspan><tspan dy="-4">​</tspan></tspan></text>
   <use href="#dg-gem" class="light-mesh" transform="translate(430 55) scale(1.32)"/>
-  <text x="430" y="119">C · P = 2</text>
+  <text x="430" y="119">C · <tspan class="m">P<tspan dy="4" font-size="10">C</tspan><tspan dy="-4">​</tspan></tspan></text>
   <rect x="30" y="132" width="480" height="28" fill="var(--side)" stroke="var(--muted)"/>
   <path d="M110 132 v28 M350 132 v28" stroke="var(--muted)"/>
   <rect x="110" y="132" width="240" height="28" class="light-selected"/>
-  <text x="70" y="150">A · 1/6</text>
-  <text x="230" y="150">B · 3/6</text>
-  <text x="430" y="150">C · 2/6</text>
+  <text x="70" y="150" class="m">P<tspan dy="4" font-size="10">A</tspan><tspan dy="-4">​</tspan> / ΣP</text>
+  <text x="230" y="150" class="m">P<tspan dy="4" font-size="10">B</tspan><tspan dy="-4">​</tspan> / ΣP</text>
+  <text x="430" y="150" class="m">P<tspan dy="4" font-size="10">C</tspan><tspan dy="-4">​</tspan> / ΣP</text>
   <text x="18" y="150">0</text>
   <text x="522" y="150">1</text>
   <path d="M150 182 V164" class="warn" marker-end="url(#dg-arrow-warn)"/>
-  <text x="150" y="197" class="m">u = 0.25</text>
+  <text x="150" y="197" class="m">u</text>
 </svg>
-<figcaption>B has half the total power, so its interval covers half the range. The same sample picks A with <a href="uniform.html">uniform sampling</a>.</figcaption>
+<figcaption>Each interval is as wide as the light's share of the total power. The same \(u\) picks A with <a href="uniform.html">uniform sampling</a>.</figcaption>
 </figure>
 
 The selected [area emitter](../emitters/area.md) then samples a triangle and a point on its own mesh. If the total power is zero, the sampler returns no light.
