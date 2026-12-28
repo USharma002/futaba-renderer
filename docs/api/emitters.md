@@ -24,16 +24,18 @@ One light. Holds one model in a union, selected by `type` (None, Area, Envmap, P
     - **Parameter** `ctx` ([EmitterContext](#api-EmitterContext))
     - **Returns** → [Color3f](math.md#api-Vector3): Emitted radiance
 
-**pdf**(ref, lightHit, ctx) → float
+**pdf**(ref, lightHit, ctx, triangleChosen) → float
 :   - **Parameter** `ref` ([Point3f](math.md#api-Point3)): Shading point
     - **Parameter** `lightHit` ([SurfaceInteraction](gpu-scene.md#api-SurfaceInteraction)): Point on the light
     - **Parameter** `ctx` ([EmitterContext](#api-EmitterContext))
+    - **Parameter** `triangleChosen` (bool): The light sampler already picked the triangle; used by area lights only
     - **Returns** → float: Solid-angle density of sample() choosing lightHit
 
-**sample**(ref, u, ctx) → [EmitterSample](#api-EmitterSample)
+**sample**(ref, u, ctx, triangleId) → [EmitterSample](#api-EmitterSample)
 :   - **Parameter** `ref` ([Point3f](math.md#api-Point3)): Shading point
     - **Parameter** `u` ([Point2f](math.md#api-Point3)): Uniform sample
     - **Parameter** `ctx` ([EmitterContext](#api-EmitterContext))
+    - **Parameter** `triangleId` (int): Triangle the light sampler chose, or −1; used by area lights only
     - **Returns** → [EmitterSample](#api-EmitterSample): Sampled point and direction
 
 **luminance**(ctx) → float
@@ -54,7 +56,7 @@ Which member of an [Emitter](#api-Emitter) is valid.
 
 ## *struct* futaba::**AreaEmitter** <span class="src">emitters/area.cuh</span> { #api-AreaEmitter .api data-toc-label="AreaEmitter" }
 
-Light on a shape instance. Sampling picks one of the mesh's triangles uniformly, then a point uniformly on it, moves it to world space and converts the density to solid angle with the world-space triangle area.
+Light on a shape instance. Sampling picks one of the mesh's triangles uniformly unless the light sampler chose one, then a point uniformly on it, moves it to world space and converts the density to solid angle with the world-space triangle area.
 
 *field* **radiance** : [Color3f](math.md#api-Vector3)
 :   Constant radiance; the texture's mean when textured
@@ -74,6 +76,11 @@ Light on a shape instance. Sampling picks one of the mesh's triangles uniformly,
 **power**(ctx) → float
 :   π × world area × luminance, doubled if two-sided
 
+**bounds**(triangleId, ctx) → [LightBounds](lightsamplers.md#api-LightBounds)
+:   - **Parameter** `triangleId` (int): One of the mesh's triangles
+    - **Parameter** `ctx` ([EmitterContext](#api-EmitterContext))
+    - **Returns** → [LightBounds](lightsamplers.md#api-LightBounds): That triangle for the light BVH; the caller sets emitterId
+
 ## *struct* futaba::**PointLightEmitter** <span class="src">emitters/point.cuh</span> { #api-PointLightEmitter .api data-toc-label="PointLightEmitter" }
 
 Isotropic point light. A delta light: eval and pdf return 0, sample returns intensity / d² with density 1 and isDelta set.
@@ -89,6 +96,9 @@ Isotropic point light. A delta light: eval and pdf return 0, sample returns inte
 
 **power**(ctx) → float
 :   4π × luminance
+
+**bounds**(ctx) → [LightBounds](lightsamplers.md#api-LightBounds)
+:   The light for the light BVH, shining in every direction
 
 ## *struct* futaba::**SpotLightEmitter** <span class="src">emitters/spotlight.cuh</span> { #api-SpotLightEmitter .api data-toc-label="SpotLightEmitter" }
 
@@ -115,6 +125,9 @@ Point light restricted to a cone, with Mitsuba 3's falloff, linear in angle betw
 
 **power**(ctx) → float
 :   2π(1 − (cosBeam + cosCutoff) / 2) × luminance
+
+**bounds**(ctx) → [LightBounds](lightsamplers.md#api-LightBounds)
+:   The light for the light BVH, with the beam as its cone of normals
 
 ## *struct* futaba::**EnvmapEmitter** <span class="src">emitters/envmap.cuh</span> { #api-EnvmapEmitter .api data-toc-label="EnvmapEmitter" }
 
@@ -145,9 +158,6 @@ Result of light sampling.
 *field* **p** : [Point3f](math.md#api-Point3)
 :   Point on the light
 
-*field* **n** : [Normal3f](math.md#api-Vector3)
-:   Its normal
-
 *field* **wi** : [Vector3f](math.md#api-Vector3)
 :   Unit direction from the shading point to p
 
@@ -177,9 +187,6 @@ Scene arrays a light needs on the device.
 :   To find an area light's triangles and transform
 
 *field* **textures** : const [Texture](textures.md#api-Texture)\*
-:   
-
-*field* **texels** : const uint32_t\*
 :   
 
 *field* **envmapDist** : const [DiscreteDistribution2D](sampling.md#api-DiscreteDistribution2D)\*

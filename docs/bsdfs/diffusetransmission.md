@@ -2,21 +2,35 @@
 
 ## Description
 
-A thin, scattering sheet such as a leaf or paper, as in pbrt-v4: Lambertian reflection on the side of \(\omega_o\) and Lambertian transmission to the other side,
+A thin, scattering sheet such as a leaf or paper, as in pbrt-v4. It reflects diffusely on the side of \(\omega_o\) and transmits diffusely to the other side:
 
 $$
-f(\omega_o, \omega_i) = \begin{cases} R/\pi & \cos\theta_o\cos\theta_i > 0,\\ T/\pi & \text{otherwise.}\end{cases}
+f(\omega_o, \omega_i) = \begin{cases}
+R / \pi & \text{same side} \\
+T / \pi & \text{other side}
+\end{cases}
 $$
 
-Sampling picks reflection with probability \(p_R = Y(R)/(Y(R) + Y(T))\), with \(Y\) the luminance, then a cosine-weighted direction on the chosen side, so
+Both faces behave the same, so the model needs no `twosided` wrapper.
+
+## Sampling
+
+Reflection is chosen with probability
 
 $$
-p(\omega_i) = \begin{cases} p_R\,|\cos\theta_i|/\pi & \text{reflection},\\ (1 - p_R)\,|\cos\theta_i|/\pi & \text{transmission,}\end{cases}
+p_R = \frac{Y(R)}{Y(R) + Y(T)}
 $$
 
-and the sample weight \(f\,|\cos\theta_i|/p\) is \(R/p_R\) or \(T/(1 - p_R)\). Both sides behave the same, so the model needs no `twosided` wrapper.
+where \(Y\) is the luminance. A cosine-weighted direction on the chosen side follows:
 
-Mitsuba 3 has no such model; the reference implements the equations above as a Python BSDF plugin.
+| Side | Density \(p(\omega_i)\) | Weight \(f\,\lvert\cos\theta_i\rvert / p\) |
+|---|---|---|
+| Reflection | \(p_R\,\lvert\cos\theta_i\rvert / \pi\) | \(R / p_R\) |
+| Transmission | \((1 - p_R)\,\lvert\cos\theta_i\rvert / \pi\) | \(T / (1 - p_R)\) |
+
+!!! note
+
+    Mitsuba 3 has no such model. The reference implements these equations as a Python BSDF plugin.
 
 ## Parameters
 
@@ -31,7 +45,9 @@ Mitsuba 3 has no such model; the reference implements the equations above as a P
 
 ## API
 
-[`DiffuseTransmission`](../api/bsdf.md#api-BSDF-models). All entries: [BSDFs API](../api/bsdf.md).
+[`DiffuseTransmission`](../api/bsdf.md#api-BSDF-models).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

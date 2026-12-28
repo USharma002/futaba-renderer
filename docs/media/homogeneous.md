@@ -2,19 +2,22 @@
 
 ## Description
 
-A homogeneous medium has the same \(\sigma_a\) and \(\sigma_s\) everywhere, so its transmittance over a distance \(t\) has a closed form, for each colour channel:
+A homogeneous medium has the same \(\sigma_a\) and \(\sigma_s\) everywhere. Its transmittance over a distance \(t\) has a closed form for each colour channel:
 
 $$
-T(t) = e^{-\sigma_t t}, \qquad \sigma_t = \sigma_a + \sigma_s.
+T(t) = e^{-\sigma_t t}, \qquad \sigma_t = \sigma_a + \sigma_s
 $$
 
-Scenes use Mitsuba 3's parameters, converted when the scene is loaded to
+Scenes use Mitsuba 3's parameters, converted when the scene is loaded:
 
 $$
-\sigma_s = \text{albedo}\cdot\sigma_t\cdot\text{scale}, \qquad \sigma_a = (1 - \text{albedo})\cdot\sigma_t\cdot\text{scale}.
+\begin{aligned}
+\sigma_s &= \text{albedo} \cdot \text{sigma\_t} \cdot \text{scale} \\
+\sigma_a &= (1 - \text{albedo}) \cdot \text{sigma\_t} \cdot \text{scale}
+\end{aligned}
 $$
 
-`scale` converts the coefficients to the scene's units: coefficients measured per millimetre in a scene in metres use 1000.
+`scale` converts the coefficients to the scene's units. For example, coefficients measured per millimetre need a scale of 1000 in a scene in metres.
 
 ## Parameters
 
@@ -28,11 +31,13 @@ $$
 ## Files
 
 - `src/medium/homogeneous.cuh`
-- `src/parser/scene_parser.cpp` (`parseMedium`)
+- `src/parser/scene_parser_media.cpp` (`parseMedium`)
 
 ## API
 
-[`HomogeneousMedium`](../api/media.md#api-HomogeneousMedium). All entries: [Participating media API](../api/media.md).
+[`HomogeneousMedium`](../api/media.md#api-HomogeneousMedium).
+
+All entries: [Participating media API](../api/media.md).
 
 ## Renders
 

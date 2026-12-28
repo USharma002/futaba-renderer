@@ -62,12 +62,6 @@ Three-component point, a separate type from `Vector3` so that meaningless operat
 - **Parameter** `v, lo, hi` (float)
 - **Returns** → float: v limited to [lo, hi]
 
-## **futaba::lerp**(a, b, t) → [Vector3f](#api-Vector3) <span class="src">core/types.cuh</span> { #api-lerp .api data-toc-label="lerp" }
-
-- **Parameter** `a, b` ([Vector3f](#api-Vector3))
-- **Parameter** `t` (float): Weight of b
-- **Returns** → [Vector3f](#api-Vector3): (1 − t) a + t b
-
 ## *struct* futaba::**Matrix4f** <span class="src">core/types.cuh</span> { #api-Matrix4f .api data-toc-label="Matrix4f" }
 
 4×4 row-major matrix `m[row][column]` for affine and projective transforms. Column 3 holds the translation.
@@ -145,20 +139,12 @@ Three-component point, a separate type from `Vector3` so that meaningless operat
 - **Parameter** `c` ([Color3f](#api-Vector3) or float): Linear value
 - **Returns** → [Color3f](#api-Vector3) or float: Value encoded with the sRGB curve
 
-## **futaba::coordinateSystem**(a, b, c) <span class="src">core/common.cuh</span> { #api-coordinateSystem .api data-toc-label="coordinateSystem" }
+## **futaba::SafeSqrt, SafeASin, SafeACos**(x) → float <span class="src">core/common.cuh</span> { #api-SafeSqrt-SafeASin-SafeACos .api data-toc-label="SafeSqrt, SafeASin, SafeACos" }
 
-Completes a to an orthonormal basis (a, b, c).
+- **Parameter** `x` (float): Argument, clamped to the function's domain so rounding error can't give NaN
+- **Returns** → float: Square root, arcsine or arccosine; angles in radians
 
-- **Parameter** `a` ([Vector3f](#api-Vector3)): Unit vector
-- **Parameter** `b, c` ([Vector3f](#api-Vector3)&): Output
-
-## **futaba::sphericalDirection**(theta, phi) → [Vector3f](#api-Vector3) <span class="src">core/common.cuh</span> { #api-sphericalDirection .api data-toc-label="sphericalDirection" }
-
-- **Parameter** `theta` (float): Angle from +z
-- **Parameter** `phi` (float): Azimuth
-- **Returns** → [Vector3f](#api-Vector3): Unit direction
-
-## **futaba::CosTheta, Cos2Theta, Tan2Theta, CosPhi, SinPhi**(w) → float <span class="src">core/common.cuh</span> { #api-CosTheta-Cos2Theta-Tan2Theta-CosPhi-SinPhi .api data-toc-label="CosTheta, Cos2Theta, Tan2Theta, CosPhi, SinPhi" }
+## **futaba::CosTheta, AbsCosTheta, Cos2Theta, Sin2Theta, SinTheta, Tan2Theta, CosPhi, SinPhi**(w) → float <span class="src">core/common.cuh</span> { #api-CosTheta-Cos2Theta-Tan2Theta-CosPhi-SinPhi .api data-toc-label="CosTheta, SinTheta, Tan2Theta, CosPhi, SinPhi" }
 
 - **Parameter** `w` ([Vector3f](#api-Vector3)): Direction in the local frame
 - **Returns** → float: Trigonometric functions of the direction's spherical angles
@@ -206,12 +192,9 @@ Ray segment o + t d with t in [mint, maxt]. `Ray` is an alias.
 **update**()
 :   Recompute dRcp after changing d.
 
-**reverse**() → [Ray3f](#api-Ray3f)
-:   - **Returns** → [Ray3f](#api-Ray3f): The ray with the direction flipped
-
 ## *struct* futaba::**AABB** <span class="src">core/aabb.cuh</span> { #api-AABB .api data-toc-label="AABB" }
 
-Axis-aligned bounding box. An empty box has min = +∞ and max = −∞.
+Axis-aligned bounding box; see [AABB](../math/aabb.md). An empty box has min = +∞ and max = −∞.
 
 *field* **min, max** : [Point3f](#api-Point3)
 :   Corners
@@ -230,6 +213,9 @@ Axis-aligned bounding box. An empty box has min = +∞ and max = −∞.
 **centroid**() → [Point3f](#api-Point3)
 :   Centre of the box
 
+**surfaceArea**() → float
+:   Total area of the six faces
+
 **transformed**(M) → AABB
 :   Box around the eight corners moved by M; empty stays empty
 
@@ -238,9 +224,30 @@ Axis-aligned bounding box. An empty box has min = +∞ and max = −∞.
     - **Parameter** `tMin, tMax` (float): Segment to test
     - **Returns** → bool: True if the ray overlaps the box in [tMin, tMax] (slab test)
 
+## *struct* futaba::**DirectionCone** <span class="src">core/direction_cone.cuh</span> { #api-DirectionCone .api data-toc-label="DirectionCone" }
+
+All directions within an angle of an axis; see [Direction cone](../math/direction-cone.md). A default-constructed cone is empty.
+
+*field* **w** : [Vector3f](#api-Vector3)
+:   Unit axis
+
+*field* **cosTheta** : float
+:   Cosine of the half-angle; +∞ if the cone is empty, −1 for the entire sphere
+
+**DirectionCone**(w, cosTheta)
+:   - **Parameter** `w` ([Vector3f](#api-Vector3)): Axis, normalized by the constructor
+    - **Parameter** `cosTheta` (float): Cosine of the half-angle
+
+**isEmpty**() → bool
+:   True if the cone holds no direction
+
+*static* **Union**(a, b) → [DirectionCone](#api-DirectionCone)
+:   - **Parameter** `a, b` ([DirectionCone](#api-DirectionCone)): Cones to enclose
+    - **Returns** → [DirectionCone](#api-DirectionCone): A cone that contains both
+
 ## *struct* futaba::**Frame** <span class="src">frame/frame.cuh</span> { #api-Frame .api data-toc-label="Frame" }
 
-Orthonormal frame (s, t, n). BSDFs work in the local frame of the shading normal, where n = +z.
+Orthonormal frame (s, t, n); see [Frame](../math/frame.md). BSDFs work in the local frame of the shading normal, where n = +z.
 
 *field* **s, t** : [Vector3f](#api-Vector3)
 :   Tangent and bitangent
@@ -264,10 +271,6 @@ Orthonormal frame (s, t, n). BSDFs work in the local frame of the shading normal
 **to_world**(v) → [Vector3f](#api-Vector3)
 :   - **Parameter** `v` ([Vector3f](#api-Vector3)): Local vector
     - **Returns** → [Vector3f](#api-Vector3): v in world space
-
-*static* **cos_theta, abs_cos_theta**(v) → float
-:   - **Parameter** `v` ([Vector3f](#api-Vector3)): Local direction
-    - **Returns** → float: v.z, or its absolute value
 
 *static* **reflect**(v) → [Vector3f](#api-Vector3)
 :   - **Parameter** `v` ([Vector3f](#api-Vector3)): Local direction

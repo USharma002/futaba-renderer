@@ -7,7 +7,7 @@ The scene in device memory. Passed to kernels by value; the `set*` functions and
 *field* **vertexPositions, vertexNormals, vertexTexcoords, faces** : pointers
 :   Device arrays shared by all meshes, in object space; faces hold vertex indices local to their mesh
 
-*field* **meshes, instances, materials, emitters, textures, texels** : pointers
+*field* **meshes, instances, materials, emitters, textures** : pointers
 :   Device arrays
 
 *field* **hasPassThrough** : bool
@@ -92,14 +92,16 @@ The scene in device memory. Passed to kernels by value; the `set*` functions and
     - **Parameter** `si` ([SurfaceInteraction](#api-SurfaceInteraction)): Point on the light; si.wo points away from it
     - **Returns** → [Color3f](math.md#api-Vector3): Emitted radiance
 
-**pdfLight**(id, ref, si) → float
+**pdfLight**(id, ref, n, si) → float
 :   - **Parameter** `id` (int)
     - **Parameter** `ref` ([Point3f](math.md#api-Point3)): Shading point
+    - **Parameter** `n` ([Normal3f](math.md#api-Vector3)): Shading normal at ref, zero inside a medium
     - **Parameter** `si` ([SurfaceInteraction](#api-SurfaceInteraction)): Point on the light
     - **Returns** → float: Solid-angle density of sampleLight() choosing that point, including the light choice
 
-**sampleLight**(ref, u1, u2) → [EmitterSample](emitters.md#api-EmitterSample)
+**sampleLight**(ref, n, u1, u2) → [EmitterSample](emitters.md#api-EmitterSample)
 :   - **Parameter** `ref` ([Point3f](math.md#api-Point3)): Shading point
+    - **Parameter** `n` ([Normal3f](math.md#api-Vector3)): Shading normal at ref, zero inside a medium
     - **Parameter** `u1` (float): Selects an emitter through [LightSampler](lightsamplers.md#api-LightSampler)
     - **Parameter** `u2` ([Point2f](math.md#api-Point3)): Samples the selected emitter
     - **Returns** → [EmitterSample](emitters.md#api-EmitterSample): The PDF includes the probability of selecting the emitter. A failed selection returns an empty sample.
@@ -110,14 +112,21 @@ The scene in device memory. Passed to kernels by value; the `set*` functions and
     - **Parameter** `data` (const T\*): Host array
     - **Parameter** `count` (uint32_t)
 
-**setTextures**(data, count, pixels, pixelCount)
-:   - **Parameter** `data` (const [Texture](textures.md#api-Texture)\*)
+**setTextures**(data, count, texels)
+:   Upload the textures and create a CUDA texture object for each bitmap. Textures of the same image share its pixels.
+
+    - **Parameter** `data` (const [Texture](textures.md#api-Texture)\*)
     - **Parameter** `count` (uint32_t)
-    - **Parameter** `pixels` (const uint32_t\*): Texels
-    - **Parameter** `pixelCount` (uint32_t)
+    - **Parameter** `texels` (const uint32_t\*): Pixels of all images (LoadedScene::texels)
 
 **setEmitterDistribution**(dist)
 :   - **Parameter** `dist` ([DiscreteDistribution1D](sampling.md#api-DiscreteDistribution1D)): Power sampler distribution over emitters
+
+**setLightBVH**(host, lightCount)
+:   Upload the light tree.
+
+    - **Parameter** `host` ([BVHLightSampler](lightsamplers.md#api-BVHLightSampler)): Tree built on the CPU
+    - **Parameter** `lightCount` (uint32_t): Length of its bit trails
 
 **setEnvmapDistribution**(dist)
 :   Upload the envmap's CDF arrays.

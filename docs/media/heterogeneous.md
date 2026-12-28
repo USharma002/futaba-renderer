@@ -5,18 +5,23 @@
 A heterogeneous medium scales its coefficients by a density \(d(p)\) that varies through space:
 
 $$
-\sigma_a(p) = \sigma_a\,d(p), \qquad \sigma_s(p) = \sigma_s\,d(p).
+\sigma_a(p) = \sigma_a\,d(p), \qquad \sigma_s(p) = \sigma_s\,d(p)
 $$
 
-The density is a float grid from a NanoVDB file (`.nvdb`), read with trilinear filtering. As with the homogeneous medium, the coefficients come from Mitsuba 3's parameters, per unit density:
+The coefficients per unit density come from Mitsuba 3's parameters:
 
 $$
-\sigma_s = \text{albedo}\cdot\text{scale}, \qquad \sigma_a = (1 - \text{albedo})\cdot\text{scale}.
+\begin{aligned}
+\sigma_s &= \text{albedo} \cdot \text{scale} \\
+\sigma_a &= (1 - \text{albedo}) \cdot \text{scale}
+\end{aligned}
 $$
 
-The medium fills the inside of a boundary shape with a [null BSDF](../bsdfs/null.md). The NanoVDB file places the grid in world space; `to_world` on the volume is applied on top of that, unlike Mitsuba, where it places a unit cube.
+The density is a float grid from a NanoVDB file (`.nvdb`), read with trilinear filtering. The medium fills the inside of a boundary shape with a [null BSDF](../bsdfs/null.md).
 
-Tracking uses a majorant grid holding the largest density in each block of voxels, so a ray gets a tight majorant \(\bar\sigma\) in each block it crosses and skips empty ones (see the [volumetric path tracer](../integrators/volpath.md)).
+## Majorant grid
+
+A majorant grid holds the largest density in each block of voxels. A ray gets a tight majorant \(\bar\sigma\) in each block it crosses and skips the empty ones; see the [volumetric path tracer](../integrators/volpath.md).
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 640 392" aria-label="A ray crosses a grid. Below it, a stepped blue majorant bounds the black extinction curve. Each red circle marks the same sampled distance in both views. Empty blocks have zero majorant and no samples.">
@@ -83,23 +88,44 @@ Tracking uses a majorant grid holding the largest density in each block of voxel
 A volume named `temperature` makes the medium glow, as in pbrt-v4:
 
 $$
-L_e(p) = s\,B\big((T(p) - T_0)\,k\big),
+L_e(p) = s\,B\bigl(k\,(T(p) - T_0)\bigr)
 $$
 
-where \(B\) is Planck's spectrum normalised to 1 at its peak and converted to linear sRGB. Delta tracking adds \(f\,\sigma_a(p)\,L_e(p)/\bar\sigma\) at every tentative collision, where \(f\) is the throughput.
+- \(B\) is Planck's spectrum, normalised to 1 at its peak and converted to linear sRGB.
+- \(s\), \(k\) and \(T_0\) are the emission scale, temperature scale and temperature offset below.
+
+At every tentative collision, delta tracking adds
+
+$$
+\beta\,\frac{\sigma_a(p)}{\bar\sigma}\,L_e(p)
+$$
+
+where \(\beta\) is the throughput.
 
 ## Parameters
 
 | Name | Type | Default | Meaning |
 |---|---|---|---|
-| `<volume name="sigma_t" type="gridvolume">` | child |  | The density grid: a `filename` string naming a NanoVDB file, an optional `grid` string naming a float grid in it (default `density`), and an optional `to_world` transform |
-| `<volume name="temperature" type="gridvolume">` | child | none | Optional temperature grid for blackbody emission, given like the density grid (default grid name `temperature`) |
+| `albedo` | float or colour | 0.75 | Single-scattering albedo \(\sigma_s / \sigma_t\) |
+| `scale` | float | 1 | Extinction per unit density |
 | `emission_scale` | float | 1 | \(s\); pbrt's `Lescale` |
 | `temperature_offset` | float | 0 | \(T_0\); pbrt's `temperatureoffset` or `temperaturecutoff` |
 | `temperature_scale` | float | 1 | \(k\); pbrt's `temperaturescale` |
-| `albedo` | float or colour | 0.75 | Single-scattering albedo \(\sigma_s / \sigma_t\) |
-| `scale` | float | 1 | Extinction per unit density |
 | `<phase>` | child | isotropic | [Phase function](../phase/index.md) |
+
+The grids are `<volume type="gridvolume">` children: `sigma_t` for the density, and an optional `temperature`. Each takes:
+
+| Name | Type | Default | Meaning |
+|---|---|---|---|
+| `filename` | string |  | NanoVDB file |
+| `grid` | string | `density` or `temperature` | Name of a float grid in the file |
+| `to_world` | transform | identity | Applied on top of the file's own placement |
+
+!!! note
+
+    The NanoVDB file already places the grid in world space. In Mitsuba, `to_world` places a unit cube instead.
+
+## Example
 
 ```xml
 <medium type="heterogeneous" id="cloud">
@@ -111,14 +137,11 @@ where \(B\) is Planck's spectrum normalised to 1 at its peak and converted to li
 </medium>
 ```
 
-`scenes/disney-cloud`, `scenes/bunny-cloud` and `scenes/explosion` set up pbrt-v4's scenes of the Walt Disney Animation Studios cloud, the Stanford bunny as a cloud, and an explosion with a temperature grid.
+Three scenes set up pbrt-v4's volumes:
 
-## Renders
-
-<figure>
-<img alt="Futaba" src="../images/disney_cloud.jpg"/>
-<figcaption>The Walt Disney Animation Studios cloud at quarter resolution in pbrt-v4's scene. Cloud © 2017 Disney Enterprises, Inc., <a href="http://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</figcaption>
-</figure>
+- `scenes/disney-cloud`: the Walt Disney Animation Studios cloud
+- `scenes/bunny-cloud`: the Stanford bunny as a cloud
+- `scenes/explosion`: an explosion with a temperature grid
 
 ## Files
 
@@ -129,9 +152,18 @@ where \(B\) is Planck's spectrum normalised to 1 at its peak and converted to li
 - `src/medium/blackbody_emission.cuh`
 - `src/parser/nvdb_loader.*`
 - `src/medium/blackbody.*`
-- `src/parser/scene_parser.cpp` (`parseMedium`, `parseGridVolume`, `parseBlackbodyEmission`)
+- `src/parser/scene_parser_media.cpp` (`parseMedium`, `parseGridVolume`, `parseBlackbodyEmission`)
 - `ext/nanovdb/NanoVDB.h`
 
 ## API
 
-[`GridMedium`](../api/media.md#api-GridMedium), [`DensityGrid`](../api/media.md#api-DensityGrid), [`MajorantGrid`](../api/media.md#api-MajorantGrid), [`MajorantIterator`](../api/media.md#api-MajorantIterator), [`BlackbodyEmission`](../api/media.md#api-BlackbodyEmission), [`loadNanoVDB`](../api/scene-loading.md#api-loadNanoVDB), [`blackbodyColour`](../api/scene-loading.md#api-blackbodyColour). All entries: [Participating media API](../api/media.md).
+[`GridMedium`](../api/media.md#api-GridMedium), [`DensityGrid`](../api/media.md#api-DensityGrid), [`MajorantGrid`](../api/media.md#api-MajorantGrid), [`MajorantIterator`](../api/media.md#api-MajorantIterator), [`BlackbodyEmission`](../api/media.md#api-BlackbodyEmission), [`loadNanoVDB`](../api/scene-loading.md#api-loadNanoVDB), [`blackbodyColour`](../api/scene-loading.md#api-blackbodyColour).
+
+All entries: [Participating media API](../api/media.md).
+
+## Renders
+
+<figure>
+<img alt="Futaba" src="../images/disney_cloud.jpg"/>
+<figcaption>The Walt Disney Animation Studios cloud at quarter resolution in pbrt-v4's scene. Cloud © 2017 Disney Enterprises, Inc., <a href="http://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</figcaption>
+</figure>

@@ -32,13 +32,17 @@ Null surfaces and [masked](../bsdfs/mask.md) surfaces that pass the ray through 
 
 ## Multiple importance sampling
 
-A light sample can connect a surface to an emitter. A BSDF sample can also reach that emitter. For each sampled direction, the balance heuristic combines the two techniques using their probability densities,
+Two techniques can find the same light: a light sample aims at the emitter, and a BSDF sample may happen to hit it. The balance heuristic weights each one by its probability density for the direction:
 
 $$
-w_\text{light} = \frac{p_\text{light}}{p_\text{light} + p_\text{bsdf}}, \qquad w_\text{bsdf} = \frac{p_\text{bsdf}}{p_\text{bsdf} + p_\text{light}},
+w_\text{light} = \frac{p_\text{light}}{p_\text{light} + p_\text{bsdf}}, \qquad
+w_\text{bsdf} = \frac{p_\text{bsdf}}{p_\text{light} + p_\text{bsdf}}
 $$
 
-where the BSDF-sampled weight uses the PDF saved from the previous vertex. The light PDF includes both the probability of choosing the emitter with the [light sampler](../lightsamplers/index.md) and the conditional density of the direction on that emitter. NEE uses the shading normal for the cosine term.
+- \(p_\text{light}\) is the probability of choosing the emitter with the [light sampler](../lightsamplers/index.md), times the density of the direction on that emitter.
+- \(p_\text{bsdf}\) is the density of the BSDF sample. When the path hits a light, it is the one saved at the previous vertex.
+
+NEE uses the shading normal for the cosine term.
 
 <figure class="diagram">
 <svg aria-label="Next event estimation and BSDF sampling at a path vertex" class="dg" role="img" viewbox="0 0 640 230">
@@ -86,7 +90,13 @@ where the BSDF-sampled weight uses the PDF saved from the previous vertex. The l
 
 ## Russian roulette
 
-From `rr_depth` on, paths survive with probability \(\min(\max_c \beta_c / \eta^2,\ 0.95)\), where \(\beta\) is the throughput and \(\eta\) is the accumulated relative index of refraction.
+From `rr_depth` on, a path survives each bounce with probability
+
+$$
+q = \min\left(\frac{\max_c \beta_c}{\eta^2},\; 0.95\right)
+$$
+
+where \(\beta\) is the throughput and \(\eta\) the accumulated relative index of refraction. The throughput of a surviving path is divided by \(q\).
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 158" aria-label="With a survival probability of one quarter, a path either stops or continues with four times its previous throughput.">
@@ -112,7 +122,9 @@ From `rr_depth` on, paths survive with probability \(\min(\max_c \beta_c / \eta^
 
 ## API
 
-[`Path`](../api/integrators.md#api-Path), [`mis_weight`](../api/integrators.md#api-mis_weight). All entries: [Integrators API](../api/integrators.md).
+[`Path`](../api/integrators.md#api-Path), [`mis_weight`](../api/integrators.md#api-mis_weight).
+
+All entries: [Integrators API](../api/integrators.md).
 
 ## Renders
 

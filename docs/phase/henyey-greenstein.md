@@ -2,21 +2,21 @@
 
 ## Description
 
-The Henyey–Greenstein parameter \(g\) is the mean cosine of the [physical scattering angle](index.md) \(\alpha\). Futaba evaluates the phase function using the supplementary angle \(\theta = \pi - \alpha\).
+A single parameter \(g\) sets how strongly light keeps its direction:
 
 $$
-p_\text{HG}(\cos\theta) = \frac{1}{4\pi}\,\frac{1 - g^2}{\left(1 + g^2 + 2g\cos\theta\right)^{3/2}},
+p_\text{HG}(\cos\theta) = \frac{1}{4\pi}\,\frac{1 - g^2}{\left(1 + g^2 + 2g\cos\theta\right)^{3/2}}
 $$
 
-with \(\cos\theta = \omega_o\cdot\omega_i\) and \(\omega_o\) pointing back along the incoming ray, so \(g > 0\) scatters forward, \(g < 0\) backward and \(g = 0\) is isotropic.
+Here \(\cos\theta = \omega_o \cdot \omega_i\), with \(\omega_o\) pointing back along the incoming ray.
 
-\(g\) can differ per colour channel, as measured media give one value for each of R, G and B. `p` returns the lobe of each channel. `sample` picks a channel with probability \(\tfrac{1}{3}\), samples its lobe exactly by inverting its CDF, and returns the density of the direction over all three channels,
+| \(g\) | Scattering |
+|---|---|
+| \(g > 0\) | Forward |
+| \(g = 0\) | Isotropic |
+| \(g < 0\) | Backward |
 
-$$
-\text{pdf}(\omega_i) = \frac{1}{3}\sum_{c} p_\text{HG}(\cos\theta;\, g_c),
-$$
-
-since any channel could have produced it. With the same \(g\) in every channel this is the exact single-lobe sampling, with \(p / \text{pdf} = 1\).
+\(g\) is the mean cosine of the [physical scattering angle](index.md) \(\alpha = \pi - \theta\).
 
 <figure class="diagram">
 <svg aria-label="Henyey-Greenstein lobes for four values of g" class="dg" role="img" viewbox="0 0 640 175">
@@ -120,6 +120,18 @@ since any channel could have produced it. With the same \(g\) in every channel t
 </svg>
 </figure>
 
+## Colour channels
+
+\(g\) can differ per channel, as measured media give one value for each of R, G and B. `p` returns the lobe of each channel. `sample` picks a channel with probability \(\tfrac{1}{3}\) and samples its lobe exactly by inverting its CDF.
+
+Any channel could have produced the direction, so its density is the average:
+
+$$
+\text{pdf}(\omega_i) = \frac{1}{3} \sum_c p_\text{HG}(\cos\theta;\, g_c)
+$$
+
+With the same \(g\) in every channel, \(p / \text{pdf} = 1\).
+
 ## Parameters
 
 | Name | Type | Default | Meaning |
@@ -132,7 +144,9 @@ since any channel could have produced it. With the same \(g\) in every channel t
 
 ## API
 
-[`HGPhaseFunction`](../api/media.md#api-HGPhaseFunction). All entries: [Participating media API](../api/media.md).
+[`HGPhaseFunction`](../api/media.md#api-HGPhaseFunction).
+
+All entries: [Participating media API](../api/media.md).
 
 ## Renders
 

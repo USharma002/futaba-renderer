@@ -2,9 +2,13 @@
 
 ## Description
 
-An area light (`area` inside a `<shape>`) emits from the front of one mesh instance, or from both sides with `two_sided`. The [light sampler](../lightsamplers/index.md) has already chosen the emitter \(E\) when `AreaEmitter::sample` runs.
+An area light (`area` inside a `<shape>`) emits from the front of one mesh instance, or from both sides with `two_sided`. The radiance is a colour or a texture.
 
-The emitter picks one of its triangles \(T\) uniformly. It reuses the fractional part of \(u_x N_\text{tri}\) together with \(u_y\) to sample a point \(y\) uniformly on that triangle.
+A path that hits an area light adds its radiance, weighted by MIS against light sampling.
+
+## Sampling
+
+Once the [light sampler](../lightsamplers/index.md) has chosen the emitter \(E\), `AreaEmitter::sample` picks one of its triangles uniformly, then a point \(y\) uniformly on that triangle. The [BVH light sampler](../lightsamplers/bvh.md) chooses the triangle too, so only the point is left to sample.
 
 <figure class="diagram">
 <svg class="dg" viewBox="0 0 720 244" role="img" aria-label="LightSampler chooses one of three emissive meshes. AreaEmitter selects a triangle uniformly on that mesh and samples a point y uniformly over its area." text-anchor="middle">
@@ -27,13 +31,19 @@ The emitter picks one of its triangles \(T\) uniformly. It reuses the fractional
 </svg>
 </figure>
 
-Each triangle has the same probability, so smaller triangles have a higher density per unit area. Using the triangle’s world-space area \(A_\text{tri}\), the conditional density per unit solid angle at \(x\) is
+The fractional part of \(u_x N_\text{tri}\) is reused, together with \(u_y\), to place the point.
+
+## Density
+
+Seen from the shading point \(x\), the density per unit solid angle is
 
 $$
-p(\omega_i \mid E) = \frac{1}{N_\text{tri}}\cdot\frac{1}{A_\text{tri}}\cdot\frac{d^2}{|\cos\theta_y|}.
+p(\omega_i \mid E) = \frac{1}{N_\text{tri}} \cdot \frac{1}{A_\text{tri}} \cdot \frac{d^2}{\lvert\cos\theta_y\rvert}
 $$
 
-`Scene::sampleLight` and `Scene::pdfLight` multiply this density by the selection probability \(p(E)\) from `LightSampler`.
+- \(1 / N_\text{tri}\) is the probability of picking the triangle. It is left out with the BVH light sampler, whose \(p(E)\) already includes the triangle.
+- \(1 / A_\text{tri}\) is the density of the point on it, with \(A_\text{tri}\) the world-space area.
+- \(d^2 / \lvert\cos\theta_y\rvert\) converts from area to solid angle, with \(d\) the distance to \(y\).
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 510 222" aria-label="At point x, a patch of area dA at y subtends a small solid angle. The angle at the light is measured from its normal toward x.">
@@ -58,9 +68,11 @@ $$
 <figcaption>From \(x\), the patch covers a solid angle \(d\omega = |\cos\theta_y|\,dA/d^2\). Moving the patch farther away or turning it edge-on shrinks that angle. The density per unit solid angle increases by the inverse factor.</figcaption>
 </figure>
 
-The radiance is a colour or a texture. A textured light returns \(L_e(u, v)\) at the uv of the hit, or, when sampled, at the uv interpolated with the same barycentrics as the sampled point; the density is unchanged, so sampling does not follow the texture.
+With the uniform and power samplers every triangle is equally likely, so smaller ones have a higher density per unit area. `Scene::sampleLight` and `Scene::pdfLight` multiply this density by the probability \(p(E)\) of choosing the emitter.
 
-A path that hits an area light adds its radiance, weighted by MIS against light sampling.
+## Textured lights
+
+A textured light returns \(L_e(u, v)\) at the uv of the hit or of the sampled point. The density is unchanged, so sampling does not follow the texture.
 
 ## Parameters
 
@@ -78,7 +90,9 @@ A path that hits an area light adds its radiance, weighted by MIS against light 
 
 ## API
 
-[`Emitter`](../api/emitters.md#api-Emitter), [`AreaEmitter`](../api/emitters.md#api-AreaEmitter), [`EmitterSample`](../api/emitters.md#api-EmitterSample), [`EmitterContext`](../api/emitters.md#api-EmitterContext). All entries: [Emitters API](../api/emitters.md).
+[`Emitter`](../api/emitters.md#api-Emitter), [`AreaEmitter`](../api/emitters.md#api-AreaEmitter), [`EmitterSample`](../api/emitters.md#api-EmitterSample), [`EmitterContext`](../api/emitters.md#api-EmitterContext).
+
+All entries: [Emitters API](../api/emitters.md).
 
 ## Renders
 

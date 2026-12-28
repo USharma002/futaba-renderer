@@ -2,19 +2,25 @@
 
 ## Description
 
-The model from the Nori educational renderer: a Lambertian term plus a Beckmann specular lobe, with the specular weight chosen to conserve energy, \(k_s = 1 - \max(k_d)\):
+The model from the Nori educational renderer: a Lambertian term plus a Beckmann specular lobe.
 
 $$
-f(\omega_o, \omega_i) = \frac{k_d}{\pi} + k_s\,\frac{D(\omega_h)\,F(\omega_h\cdot\omega_i)\,G(\omega_o, \omega_i, \omega_h)}{4\cos\theta_o\cos\theta_i}.
+f(\omega_o, \omega_i) = \frac{k_d}{\pi} + k_s\,\frac{F(\omega_i \cdot \omega_h)\,D(\omega_h)\,G(\omega_o, \omega_i)}{4\cos\theta_o\cos\theta_i}
 $$
 
-Sampling chooses the specular lobe with probability \(k_s\) and the cosine hemisphere otherwise, with the density of the mixture,
+The specular weight is chosen to conserve energy, \(k_s = 1 - \max(k_d)\).
+
+## Sampling
+
+The specular lobe is chosen with probability \(k_s\) and the cosine hemisphere otherwise. The density is the mixture of both:
 
 $$
-p(\omega_i) = k_s\,\frac{D(\omega_h)\cos\theta_h}{4\,(\omega_h\cdot\omega_i)} + (1 - k_s)\,\frac{\cos\theta_i}{\pi}.
+p(\omega_i) = k_s\,\frac{D(\omega_h)\cos\theta_h}{4\,(\omega_i \cdot \omega_h)} + (1 - k_s)\,\frac{\cos\theta_i}{\pi}
 $$
 
-Mitsuba has no such model; the comparison builds it as an equal blend of a diffuse BSDF with \(2k_d\) and a rough plastic without diffuse part and specular reflectance \(2k_s\).
+!!! note
+
+    Mitsuba has no such model. The comparison uses an equal blend of a diffuse BSDF with \(2k_d\) and a rough plastic without a diffuse part and with specular reflectance \(2k_s\).
 
 ## Parameters
 
@@ -31,7 +37,9 @@ Mitsuba has no such model; the comparison builds it as an equal blend of a diffu
 
 ## API
 
-[`Microfacet`](../api/bsdf.md#api-BSDF-models), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution). All entries: [BSDFs API](../api/bsdf.md).
+[`Microfacet`](../api/bsdf.md#api-BSDF-models), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

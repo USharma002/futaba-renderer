@@ -2,7 +2,16 @@
 
 ## Description
 
-A NanoGUI window that renders one sample per frame and shows the running mean. CUDA writes straight into an OpenGL pixel buffer object, so the image never leaves the GPU. Moving the camera or changing a setting clears the film, except tone mapping and the denoiser, which only change the display. The side panel holds the integrator, depths, NEE, anti-aliasing, vertex normals and the camera; the Render Settings dialog holds tone mapping, the [light sampler](../lightsamplers/index.md), the denoiser and accumulation.
+A NanoGUI window that renders one sample per frame and shows the running mean. CUDA writes straight into an OpenGL pixel buffer object, so the image never leaves the GPU.
+
+Moving the camera or changing a setting clears the film. Tone mapping and the denoiser only change the display, so they do not.
+
+| Panel | Settings |
+|---|---|
+| Side panel | Integrator, depths, NEE, antialiasing, vertex normals, camera |
+| Render Settings | [Tone mapping](../features/tone-mapping.md), [light sampler](../lightsamplers/index.md), [denoiser](denoiser.md), accumulation |
+
+The controls are on the [home page](../index.md#viewer).
 
 ## Files
 
@@ -14,4 +23,6 @@ A NanoGUI window that renders one sample per frame and shows the running mean. C
 
 ## API
 
-[`Viewer`](../api/gui.md#api-Viewer), [`CameraController`](../api/gui.md#api-CameraController), [`Display`](../api/gui.md#api-Display), [`SettingsPanel`](../api/gui.md#api-SettingsPanel), [`drawAxisGizmo`](../api/gui.md#api-drawAxisGizmo). All entries: [Interactive viewer API](../api/gui.md).
+[`Viewer`](../api/gui.md#api-Viewer), [`CameraController`](../api/gui.md#api-CameraController), [`Display`](../api/gui.md#api-Display), [`SettingsPanel`](../api/gui.md#api-SettingsPanel), [`drawAxisGizmo`](../api/gui.md#api-drawAxisGizmo).
+
+All entries: [Interactive viewer API](../api/gui.md).

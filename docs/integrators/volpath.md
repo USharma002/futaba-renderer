@@ -6,13 +6,16 @@ The [path tracer](path.md) extended with [participating media](../media/index.md
 
 ## Free flight in a homogeneous medium
 
-Each step samples a free-flight distance before the surface is handled. A colour channel \(c\) is chosen with probability \(\tfrac{1}{3}\) and the distance is sampled from its transmittance, \(t = -\ln(1 - \xi)/\sigma_{t,c}\). Any channel could have produced \(t\), so its density is the average over the channels, and the throughput is weighted by
+Each step samples a free-flight distance before the surface is handled:
+
+1. Choose a colour channel \(c\) with probability \(\tfrac{1}{3}\).
+2. Sample the distance from that channel's transmittance:
 
 $$
-\text{scatter } (t < t_\text{surface}):\ \frac{\sigma_s\,T(t)}{\tfrac{1}{3}\sum_c \sigma_{t,c} T_c(t)}, \qquad \text{surface}:\ \frac{T(t_\text{surface})}{\tfrac{1}{3}\sum_c T_c(t_\text{surface})},
+t = -\frac{\ln(1 - \xi)}{\sigma_{t,c}}
 $$
 
-which equals \(\sigma_s/\sigma_t\) and 1 when the medium is grey.
+If \(t\) is shorter than the distance to the surface, the path scatters there. Otherwise it reaches the surface.
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 202" aria-label="Two rays in a homogeneous medium. One scatters before the surface and the other reaches the surface before its sampled distance.">
@@ -36,15 +39,20 @@ which equals \(\sigma_s/\sigma_t\) and 1 when the medium is grey.
 <figcaption>The nearest surface limits the flight. A shorter sampled distance gives a scattering point and a new direction. Otherwise the tracer handles the surface and discards the rest of the sampled flight.</figcaption>
 </figure>
 
+Any channel could have produced \(t\), so its density is the average over the channels. The throughput is multiplied by
+
+$$
+\begin{aligned}
+\text{scatter:} \quad & \frac{\sigma_s\,T(t)}{\frac{1}{3}\sum_c \sigma_{t,c}\,T_c(t)} \\[1.2em]
+\text{surface:} \quad & \frac{T(t_\text{surface})}{\frac{1}{3}\sum_c T_c(t_\text{surface})}
+\end{aligned}
+$$
+
+In a grey medium these are simply \(\sigma_s/\sigma_t\) and 1.
+
 ## Tracking in a grid medium
 
-The tracking itself lives in the medium: `Medium::sample` returns the first real scattering point or reports that the ray reached the surface, and `Medium::transmittance` serves shadow rays. In a [grid medium](../media/heterogeneous.md) the free-flight distance has no closed form, so it is found by delta tracking. Tentative collisions are sampled with a majorant \(\bar\sigma\), one value for all channels that is at least \(\sigma_t\) everywhere in the current block of the grid's [majorant grid](../api/media.md#api-MajorantGrid). At each one the null coefficient \(\sigma_n = \bar\sigma - \sigma_t(p)\) makes up the difference, and the path either scatters or passes through a null collision. Absorption is not sampled; with probabilities from the channels' averages, \(P_s = \bar\sigma_s / (\bar\sigma_s + \bar\sigma_n)\), the throughput is weighted by
-
-$$
-\text{scatter}: \frac{\sigma_s(p)}{\bar\sigma\,P_s}, \qquad \text{null}: \frac{\sigma_n(p)}{\bar\sigma\,(1 - P_s)},
-$$
-
-which is 1 for a grey medium with albedo 1. This is a form of spectral tracking (Kutz et al. 2017) that leaves out the absorption event. Shadow rays use ratio tracking: each tentative collision multiplies the transmittance by \(\sigma_n(p)/\bar\sigma\).
+In a [grid medium](../media/heterogeneous.md) the free-flight distance has no closed form. The medium finds it by tracking: `Medium::sample` serves the path, and `Medium::transmittance` serves shadow rays.
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 201" aria-label="Delta tracking passes through two null events and scatters at the third candidate. Ratio tracking multiplies three factors along a straight shadow ray.">
@@ -78,11 +86,37 @@ which is 1 for a grey medium with albedo 1. This is a form of spectral tracking 
 <figcaption>For comparison, both rays use the same candidate positions. Delta tracking samples a scattering event or a null event at each point. Ratio tracking keeps the shadow ray straight and multiplies the factors for each color channel. Here one channel gives 0.8 × 0.6 × 0.25 = 0.12.</figcaption>
 </figure>
 
+### Delta tracking
+
+Tentative collisions are sampled with a majorant \(\bar\sigma\). It is one value for all channels, at least \(\sigma_t\) everywhere in the current block of the [majorant grid](../api/media.md#api-MajorantGrid). The null coefficient makes up the difference:
+
+$$
+\sigma_n(p) = \bar\sigma - \sigma_t(p)
+$$
+
+At each tentative collision the path scatters with probability \(P_s\), based on the averages over the channels, and otherwise continues through a null collision:
+
+$$
+P_s = \frac{\operatorname{avg}(\sigma_s)}{\operatorname{avg}(\sigma_s) + \operatorname{avg}(\sigma_n)}
+$$
+
+The throughput is multiplied by
+
+$$
+\text{scatter:} \quad \frac{\sigma_s(p)}{\bar\sigma\,P_s}
+\qquad\qquad
+\text{null:} \quad \frac{\sigma_n(p)}{\bar\sigma\,(1 - P_s)}
+$$
+
+Both are 1 for a grey medium with albedo 1. Absorption is not sampled, only accounted for in these weights. This is a form of spectral tracking (Kutz et al. 2017) without the absorption event.
+
+### Ratio tracking
+
+Shadow rays never scatter. Each tentative collision multiplies the transmittance by \(\sigma_n(p)/\bar\sigma\).
+
 ## Lighting at a scattering point
 
-At a scattering point the path samples the [phase function](../media/index.md) for its next direction.
-
-Next event estimation works at scattering points as at surfaces, with the phase function in place of the BSDF and the same MIS weights. Shadow rays multiply the transmittance of every medium they cross, stepping through null boundaries and, with probability \(1 - \alpha\), masked surfaces; any other surface blocks them, as in Mitsuba, so light reaches a medium inside glass only through BSDF sampling. Null boundaries do not count towards the path depth.
+The path samples the [phase function](../phase/index.md) for its next direction. Next event estimation works as at surfaces, with the phase function in place of the BSDF and the same MIS weights.
 
 <figure class="diagram">
 <svg aria-label="Delta tracking and next event estimation in a grid medium" class="dg" role="img" viewbox="0 0 640 235">
@@ -108,12 +142,15 @@ Next event estimation works at scattering points as at surfaces, with the phase 
 <figcaption>Open circles mark null collisions, where the ray continues unchanged. At a real scattering event, the phase function supplies a new direction. Ratio tracking estimates transmittance along the dashed shadow ray to the light.</figcaption>
 </figure>
 
-## Renders
+A shadow ray multiplies the transmittance of every medium it crosses. What it does at a surface depends on the surface:
 
-<figure>
-<img alt="Futaba" src="../images/ganesha_hg.jpg"/>
-<figcaption>Two Ganesha scans filled with the same homogeneous medium behind glass, with Henyey–Greenstein \(g = -0.9\) (left) and \(g = 0.9\) (right), lit mostly by the area light behind them. Shadow rays stop at the glass, so light reaches the media only along paths that refract through it; inside, each path alternates distance sampling and phase function sampling. See <a href="../phase/henyey-greenstein.html">Henyey–Greenstein</a>.</figcaption>
-</figure>
+| Surface | Shadow ray |
+|---|---|
+| Null boundary | Passes through |
+| [Masked](../bsdfs/mask.md) | Passes through with probability \(1 - \alpha\) |
+| Any other | Blocked, as in Mitsuba |
+
+Light therefore reaches a medium inside glass only through BSDF sampling. Null boundaries do not count towards the path depth.
 
 ## Files
 
@@ -122,4 +159,13 @@ Next event estimation works at scattering points as at surfaces, with the phase 
 
 ## API
 
-[`VolPath`](../api/integrators.md#api-VolPath), [`Medium`](../api/media.md#api-Medium). All entries: [Integrators API](../api/integrators.md).
+[`VolPath`](../api/integrators.md#api-VolPath), [`Medium`](../api/media.md#api-Medium).
+
+All entries: [Integrators API](../api/integrators.md).
+
+## Renders
+
+<figure>
+<img alt="Futaba" src="../images/ganesha_hg.jpg"/>
+<figcaption>Two Ganesha scans filled with the same homogeneous medium behind glass, with Henyey–Greenstein \(g = -0.9\) (left) and \(g = 0.9\) (right), lit mostly by the area light behind them. See <a href="../phase/henyey-greenstein.html">Henyey–Greenstein</a>.</figcaption>
+</figure>

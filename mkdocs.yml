@@ -66,53 +66,74 @@ nav:
   - Gallery: gallery.md
   - Features:
     - Feature list: features/list.md
-    - Core math: features/math.md
-    - Scene loading: features/scene-loading.md
-    - GPU scene and ray tracing: features/gpu-scene.md
-    - Camera, film and tone mapping: features/camera.md
-    - Sampling: features/sampling.md
-    - Textures: features/textures.md
-    - BSDFs:
-      - bsdfs/index.md
-      - Diffuse: bsdfs/diffuse.md
-      - Diffuse transmission: bsdfs/diffusetransmission.md
-      - Mirror: bsdfs/mirror.md
-      - Conductor: bsdfs/conductor.md
-      - Rough conductor: bsdfs/roughconductor.md
-      - Plastic: bsdfs/plastic.md
-      - Rough plastic: bsdfs/roughplastic.md
-      - Dielectric: bsdfs/dielectric.md
-      - Rough dielectric: bsdfs/roughdielectric.md
-      - Thin dielectric: bsdfs/thindielectric.md
-      - Microfacet (Nori): bsdfs/microfacet.md
-      - Null: bsdfs/null.md
-      - Mask: bsdfs/mask.md
-    - Emitters:
-      - emitters/index.md
-      - Area lights: emitters/area.md
-      - Point lights: emitters/point.md
-      - Spot lights: emitters/spot.md
-      - Environment maps: emitters/envmap.md
-    - Light samplers:
-      - lightsamplers/index.md
-      - Uniform: lightsamplers/uniform.md
-      - Power: lightsamplers/power.md
-    - Participating media:
-      - media/index.md
-      - Homogeneous medium: media/homogeneous.md
-      - Heterogeneous medium: media/heterogeneous.md
-      - Medium interfaces: media/interfaces.md
-    - Phase functions:
-      - phase/index.md
-      - Isotropic: phase/isotropic.md
-      - Henyey–Greenstein: phase/henyey-greenstein.md
+    - Foundations:
+      - Core math:
+        - math/index.md
+        - Frame: math/frame.md
+        - AABB: math/aabb.md
+        - Direction cone: math/direction-cone.md
+      - Sampling:
+        - sampling/index.md
+        - Random numbers: sampling/random.md
+        - Warps: sampling/warps.md
+        - Discrete distributions: sampling/distributions.md
+    - Scene:
+      - Scene loading: features/scene-loading.md
+      - GPU scene and ray tracing: features/gpu-scene.md
+      - BVH: features/bvh.md
+    - Camera: features/camera.md
+    - Materials:
+      - BSDFs:
+        - bsdfs/index.md
+        - Diffuse: bsdfs/diffuse.md
+        - Diffuse transmission: bsdfs/diffusetransmission.md
+        - Mirror: bsdfs/mirror.md
+        - Conductor: bsdfs/conductor.md
+        - Rough conductor: bsdfs/roughconductor.md
+        - Plastic: bsdfs/plastic.md
+        - Rough plastic: bsdfs/roughplastic.md
+        - Dielectric: bsdfs/dielectric.md
+        - Rough dielectric: bsdfs/roughdielectric.md
+        - Thin dielectric: bsdfs/thindielectric.md
+        - Microfacet (Nori): bsdfs/microfacet.md
+        - Null: bsdfs/null.md
+        - Mask: bsdfs/mask.md
+      - Textures: features/textures.md
+      - Normal map: features/normalmap.md
+      - Bump map: features/bumpmap.md
+    - Lights:
+      - Emitters:
+        - emitters/index.md
+        - Area lights: emitters/area.md
+        - Point lights: emitters/point.md
+        - Spot lights: emitters/spot.md
+        - Environment maps: emitters/envmap.md
+      - Light samplers:
+        - lightsamplers/index.md
+        - Uniform: lightsamplers/uniform.md
+        - Power: lightsamplers/power.md
+        - BVH: lightsamplers/bvh.md
+    - Volumes:
+      - Participating media:
+        - media/index.md
+        - Homogeneous medium: media/homogeneous.md
+        - Heterogeneous medium: media/heterogeneous.md
+        - Medium interfaces: media/interfaces.md
+      - Phase functions:
+        - phase/index.md
+        - Isotropic: phase/isotropic.md
+        - Henyey–Greenstein: phase/henyey-greenstein.md
     - Integrators:
       - Path tracer: integrators/path.md
       - Volumetric path tracer: integrators/volpath.md
       - Debug integrators: integrators/debug.md
-    - Rendering pipeline: rendering/pipeline.md
-    - Denoiser: rendering/denoiser.md
-    - Interactive viewer: rendering/viewer.md
+    - Image output:
+      - Film: features/film.md
+      - Tone mapping: features/tone-mapping.md
+      - Denoiser: rendering/denoiser.md
+    - Application:
+      - Rendering pipeline: rendering/pipeline.md
+      - Interactive viewer: rendering/viewer.md
   - API reference:
     - Core math: api/math.md
     - Scene loading: api/scene-loading.md

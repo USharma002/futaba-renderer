@@ -116,3 +116,6 @@ Options of a render without the viewer. 0 or empty means the scene's value.
 
 *field* **integrator** : std::string
 :   
+
+*field* **lightSampler** : std::string
+:   `uniform`, `power` or `bvh`; empty is `power`

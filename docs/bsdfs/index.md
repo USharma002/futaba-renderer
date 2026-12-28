@@ -2,31 +2,31 @@
 
 ## Description
 
-Every shape instance refers to a `Material`: a flat record of parameters for all BSDF types. At a hit, `Scene::bsdf()` builds a `BSDF` from the shading frame and the material, with textured values looked up. It converts directions to the local frame, creates the model and converts the sample back to world space. Models expose three functions:
+Every shape instance refers to a `Material`, a flat record of parameters for all BSDF types. At a hit, `Scene::bsdf()` builds a `BSDF` from the shading frame and the material, with textured values looked up. The `BSDF` converts directions to the [local frame](../math/frame.md), creates the model and converts the sample back to world space.
 
-- `sample(wo, bs, u)` picks \(\omega_i\) and returns the weight \(f\,|\cos\theta_i| / p\),
-- `eval(wo, bs)` returns \(f(\omega_o, \omega_i)\) without the cosine; the dispatcher `BSDF::eval` multiplies it by \(|\cos\theta_i|\),
-- `pdf(wo, bs)` returns the solid-angle density of `sample()`.
+Models expose three functions:
 
-Delta lobes return zero from `eval` and `pdf`; their flags tell the integrator to skip NEE at that vertex.
+- `sample(wo, bs, u)` picks \(\omega_i\) and returns the weight \(f\,\lvert\cos\theta_i\rvert / p\).
+- `eval(wo, wi)` returns \(f(\omega_o, \omega_i)\) without the cosine. The dispatcher `BSDF::eval` multiplies it by \(\lvert\cos\theta_i\rvert\).
+- `pdf(wo, wi)` returns the solid-angle density of `sample()`.
 
-The rough models share `MicrofacetDistribution`: GGX or Beckmann, isotropic or anisotropic (`alpha_u`, `alpha_v`), with the normal distribution \(D(\omega_h)\), Smith's shadowing \(G\), and sampling of \(\omega_h\) with density \(D(\omega_h)\cos\theta_h\). With an `alpha` texture the roughness varies over the surface; rough plastic's coat transmittance table is computed once, at the texture's mean alpha.
+Delta lobes return zero from `eval` and `pdf`. Their flags tell the integrator to skip NEE at that vertex.
 
-The `twosided` wrapper is handled by the dispatcher: a hit on the back face is shaded as if on the front, by flipping \(\omega_o\) and \(\omega_i\) into the upper hemisphere. `normalmap` and `bumpmap` change the shading frame before the BSDF is built; see [Textures](../features/textures.md).
+## Microfacet distribution
 
-To add a model: write a struct with `eval`, `pdf` and `sample` in the local frame, add a `case` that creates it to each `switch` in `bsdf.cuh`, add its parameters to `Material`, and register a builder for its XML name in `materialBuilders()`.
+The rough models share `MicrofacetDistribution`. It is GGX or Beckmann, isotropic or anisotropic (`alpha_u`, `alpha_v`), and provides
 
-## Files
+- the normal distribution \(D(\omega_h)\),
+- Smith's shadowing term \(G(\omega_o, \omega_i)\),
+- sampling of \(\omega_h\) with density \(D(\omega_h)\cos\theta_h\).
 
-- `src/bsdfs/bsdf.cuh`
-- `src/bsdfs/bsdf_sample.cuh`
-- `src/bsdfs/microfacet_distribution.cuh`
-- `src/materials/material.cuh`
-- `src/parser/material_builders.h`
+With an `alpha` texture the roughness varies over the surface. Rough plastic's coat transmittance table is still computed only once, at the texture's mean alpha.
 
-## API
+## Wrappers
 
-[`BSDF`](../api/bsdf.md#api-BSDF), [`BSDFSample`](../api/bsdf.md#api-BSDFSample), [`BxDFFlags`](../api/bsdf.md#api-BxDFFlags), [BSDF models](../api/bsdf.md#api-BSDF-models), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution), [`Material`](../api/bsdf.md#api-Material), [`precomputeRoughPlastic`](../api/bsdf.md#api-precomputeRoughPlastic). All entries: [BSDFs API](../api/bsdf.md).
+- `twosided` shades a hit on the back face as if on the front, by flipping \(\omega_o\) and \(\omega_i\) into the upper hemisphere.
+- `mask` lets some rays pass through; see [Mask](mask.md).
+- `normalmap` and `bumpmap` change the shading frame before the BSDF is built; see [Normal map](../features/normalmap.md) and [Bump map](../features/bumpmap.md).
 
 ## Models
 
@@ -48,6 +48,20 @@ Each model has its own page with its equations, parameters and a comparison with
 | [Null](null.md) | `null` | Delta | Invisible boundary, for media |
 | [Mask](mask.md) | `mask` | — | Wrapper: the ray passes through with probability 1 − opacity |
 | Two-sided | `twosided` | — | Wrapper: both faces use the front side |
+
+## Files
+
+- `src/bsdfs/bsdf.cuh`
+- `src/bsdfs/bsdf_sample.cuh`
+- `src/bsdfs/microfacet_distribution.cuh`
+- `src/materials/material.cuh`
+- `src/parser/material_builders.h`
+
+## API
+
+[`BSDF`](../api/bsdf.md#api-BSDF), [`BSDFSample`](../api/bsdf.md#api-BSDFSample), [`BxDFFlags`](../api/bsdf.md#api-BxDFFlags), [BSDF models](../api/bsdf.md#api-BSDF-models), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution), [`Material`](../api/bsdf.md#api-Material), [`precomputeRoughPlastic`](../api/bsdf.md#api-precomputeRoughPlastic).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

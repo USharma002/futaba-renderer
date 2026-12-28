@@ -49,9 +49,6 @@ Result of BSDF sampling.
 *field* **eta** : float
 :   Relative IOR η<sub>i</sub>/η<sub>t</sub> of a refraction, 1 otherwise
 
-*field* **value** : [Color3f](math.md#api-Vector3)
-:   f(wo, wi)
-
 *field* **flags** : [BxDFFlags](#api-BxDFFlags)
 :   Lobe that was sampled
 
@@ -81,14 +78,12 @@ Every model has the same three functions, in the local frame. `Diffuse`, `Diffus
     - **Parameter** `s2` ([Point2f](math.md#api-Point3)): Uniform sample
     - **Returns** → [Color3f](math.md#api-Vector3): f \|cos θ<sub>i</sub>\| / pdf
 
-**eval**(wo, bs) → [Color3f](math.md#api-Vector3)
-:   - **Parameter** `wo` ([Vector3f](math.md#api-Vector3))
-    - **Parameter** `bs` ([BSDFSample](#api-BSDFSample)): bs.wi is the incident direction
+**eval**(wo, wi) → [Color3f](math.md#api-Vector3)
+:   - **Parameter** `wo, wi` ([Vector3f](math.md#api-Vector3)): Local directions
     - **Returns** → [Color3f](math.md#api-Vector3): f(wo, wi)
 
-**pdf**(wo, bs) → float
-:   - **Parameter** `wo` ([Vector3f](math.md#api-Vector3))
-    - **Parameter** `bs` ([BSDFSample](#api-BSDFSample))
+**pdf**(wo, wi) → float
+:   - **Parameter** `wo, wi` ([Vector3f](math.md#api-Vector3)): Local directions
     - **Returns** → float: Density of sample()
 
 ## *struct* futaba::**MicrofacetDistribution** <span class="src">bsdfs/microfacet_distribution.cuh</span> { #api-MicrofacetDistribution .api data-toc-label="MicrofacetDistribution" }
@@ -191,6 +186,19 @@ Which [BSDF model](#api-BSDF-models) a [Material](#api-Material) uses.
 - **Value** `BSDF_ID_MICROFACET`: [Microfacet](../bsdfs/microfacet.md)
 - **Value** `BSDF_ID_NULL`: [Null](../bsdfs/null.md)
 - **Value** `BSDF_ID_DIFFUSE_TRANSMISSION`: [Diffuse transmission](../bsdfs/diffusetransmission.md)
+
+## **futaba::normalMapFrame**(si, c) → [Frame](math.md#api-Frame) <span class="src">bsdfs/normal_map.cuh</span> { #api-normalMapFrame .api data-toc-label="normalMapFrame" }
+
+- **Parameter** `si` ([SurfaceInteraction](gpu-scene.md#api-SurfaceInteraction)): Surface point
+- **Parameter** `c` ([Color3f](math.md#api-Vector3)): Colour of the [normal map](../features/normalmap.md) at `si.uv`
+- **Returns** → [Frame](math.md#api-Frame): Shading frame with the map's normal
+
+## **futaba::bumpMapFrame**(si, heightMap, scale) → [Frame](math.md#api-Frame) <span class="src">bsdfs/bump_map.cuh</span> { #api-bumpMapFrame .api data-toc-label="bumpMapFrame" }
+
+- **Parameter** `si` ([SurfaceInteraction](gpu-scene.md#api-SurfaceInteraction)): Surface point
+- **Parameter** `heightMap` ([Texture](textures.md#api-Texture)): Heights of the [bump map](../features/bumpmap.md)
+- **Parameter** `scale` (float): Multiplies the height
+- **Returns** → [Frame](math.md#api-Frame): Shading frame of the raised surface; `si.frame` if the mesh has no texture coordinates
 
 ## **futaba::precomputeRoughPlastic**(m) <span class="src">bsdfs/rough_plastic.cuh</span> { #api-precomputeRoughPlastic .api data-toc-label="precomputeRoughPlastic" }
 

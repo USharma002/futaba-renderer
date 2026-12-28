@@ -5,10 +5,8 @@
 Every one of the scene's \(N\) lights is equally likely:
 
 $$
-k = \lfloor N u \rfloor, \qquad p(k) = \frac{1}{N}.
+k = \lfloor N u \rfloor, \qquad p(k) = \frac{1}{N}
 $$
-
-It needs only the number of lights. It works well when the lights contribute about equally, and is noisy when a few of many lights do most of the lighting: with \(N\) lights, one that matters is picked only once in \(N\) samples.
 
 <figure class="diagram">
 <svg class="dg" viewBox="0 0 540 204" role="img" text-anchor="middle" aria-label="Three equal intervals. A sample of 0.25 selects emitter A.">
@@ -32,15 +30,19 @@ It needs only the number of lights. It works well when the lights contribute abo
 <figcaption>Equal intervals give all three emitters the same chance. The same sample picks B with <a href="power.html">power sampling</a>.</figcaption>
 </figure>
 
+It works well when the lights contribute about equally. It is noisy when a few of many lights do most of the lighting, since each is picked only once in \(N\) samples.
+
 The selected [area emitter](../emitters/area.md) then samples a triangle and a point on its own mesh.
 
 ## Files
 
-- `src/lightsamplers/uniform_sampler.cuh`
+- `src/lightsamplers/uniform.cuh`
 
 ## API
 
-[`UniformLightSampler`](../api/lightsamplers.md#api-UniformLightSampler). All entries: [Light samplers API](../api/lightsamplers.md).
+[`UniformLightSampler`](../api/lightsamplers.md#api-UniformLightSampler).
+
+All entries: [Light samplers API](../api/lightsamplers.md).
 
 ## Renders
 

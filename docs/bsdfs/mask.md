@@ -2,19 +2,28 @@
 
 ## Description
 
-The `mask` wrapper cuts holes in a surface, such as a leaf cut out of a textured quad. With opacity \(\alpha\) from a constant or a texture, the surface is a mixture of a pass-through lobe and the nested BSDF \(f\):
+The `mask` wrapper cuts holes in a surface, such as a leaf cut out of a textured quad. With opacity \(\alpha\) from a constant or a texture, the surface mixes a pass-through lobe with the nested BSDF \(f\):
 
 $$
-f_\text{mask} = (1 - \alpha)\,\delta(\omega_i + \omega_o) + \alpha\,f.
+f_\text{mask} = (1 - \alpha)\,\delta(\omega_i + \omega_o) + \alpha\,f
 $$
 
-The integrator samples it like Mitsuba: at a hit on a masked surface it draws \(u\), and if \(u \ge \alpha\) the ray continues in the same direction without counting a bounce; otherwise the nested BSDF scatters. The selection probability cancels in both branches,
+## Sampling
+
+At a hit on a masked surface the integrator draws a random number \(u\), as in Mitsuba:
+
+- If \(u \ge \alpha\), the ray **passes** in the same direction, without counting a bounce.
+- Otherwise it **scatters** from the nested BSDF.
+
+The selection probability cancels in both cases, so passing leaves the throughput unchanged and scattering uses the nested BSDF's own weight:
 
 $$
-\text{pass}: \frac{(1 - \alpha)\cdot 1}{1 - \alpha} = 1, \qquad \text{scatter}: \frac{\alpha\,f\,|\cos\theta_i|}{\alpha\,p} = \frac{f\,|\cos\theta_i|}{p},
+\text{pass:} \quad \frac{1 - \alpha}{1 - \alpha} = 1
+\qquad\qquad
+\text{scatter:} \quad \frac{\alpha\,f\,\lvert\cos\theta_i\rvert}{\alpha\,p} = \frac{f\,\lvert\cos\theta_i\rvert}{p}
 $$
 
-so the throughput is unchanged when passing and the nested BSDF's own weight applies when scattering. NEE runs only on the scatter branch and uses \(f\), so its expected value is \(\alpha f\). Shadow rays make the same choice at every masked surface they meet, which gives a transmittance of \(1 - \alpha\) per surface on average. Null surfaces take the pass branch always.
+NEE runs only when scattering. Shadow rays make the same random choice at every masked surface, which gives a transmittance of \(1 - \alpha\) per surface on average.
 
 !!! note
 
@@ -34,7 +43,9 @@ so the throughput is unchanged when passing and the nested BSDF's own weight app
 
 ## API
 
-[`Scene`](../api/gpu-scene.md#api-Scene), [`Material`](../api/bsdf.md#api-Material). All entries: [BSDFs API](../api/bsdf.md).
+[`Scene`](../api/gpu-scene.md#api-Scene), [`Material`](../api/bsdf.md#api-Material).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

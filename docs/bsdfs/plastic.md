@@ -2,13 +2,26 @@
 
 ## Description
 
-A smooth dielectric coat over a diffuse base. Light either reflects specularly off the coat, with probability \(F(\cos\theta_o)\), or enters it, scatters diffusely in the base and leaves again. Light inside the coat that hits the top from below is partly reflected back down, which the model sums in closed form using the coat's average internal reflectance \(\bar F_\text{int}\):
+A smooth dielectric coat over a diffuse base. Light either reflects off the coat, a delta lobe weighted by \(F(\cos\theta_o)\), or enters it, scatters in the base and leaves again.
+
+Some of the light inside is reflected back down by the coat. The model sums these bounces in closed form, using the coat's average internal reflectance \(\bar F_\text{int}\):
 
 $$
-f_\text{diffuse}(\omega_o, \omega_i) = \frac{1}{\pi}\,\frac{\eta_\text{ext}^2}{\eta_\text{int}^2}\,\bigl(1 - F(\cos\theta_o)\bigr)\bigl(1 - F(\cos\theta_i)\bigr)\,\frac{\rho}{1 - \bar F_\text{int}}.
+f_\text{diffuse} = \frac{1}{\pi}
+\left(\frac{\eta_\text{ext}}{\eta_\text{int}}\right)^{\!2}
+\bigl(1 - F(\cos\theta_o)\bigr)\,\bigl(1 - F(\cos\theta_i)\bigr)\,
+\frac{\rho}{1 - \bar F_\text{int}}
 $$
 
-With `nonlinear` the base term is \(\rho / (1 - \rho\,\bar F_\text{int})\) instead, which accounts for colour becoming more saturated with each bounce. Sampling chooses the specular reflection with a probability proportional to \(F(\cos\theta_o)\) times the specular weight, and otherwise samples the cosine hemisphere.
+With `nonlinear`, colours become more saturated with each bounce, and the last factor is instead
+
+$$
+\frac{\rho}{1 - \rho\,\bar F_\text{int}}
+$$
+
+## Sampling
+
+The specular reflection is chosen with a probability that grows with \(F(\cos\theta_o)\) and the specular reflectance. Otherwise \(\omega_i\) comes from the cosine hemisphere.
 
 ## Parameters
 
@@ -25,7 +38,9 @@ With `nonlinear` the base term is \(\rho / (1 - \rho\,\bar F_\text{int})\) inste
 
 ## API
 
-[`Plastic`](../api/bsdf.md#api-BSDF-models), [`fresnelDiffuseReflectance`](../api/math.md#api-fresnelDiffuseReflectance). All entries: [BSDFs API](../api/bsdf.md).
+[`Plastic`](../api/bsdf.md#api-BSDF-models), [`fresnelDiffuseReflectance`](../api/math.md#api-fresnelDiffuseReflectance).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

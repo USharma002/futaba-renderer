@@ -2,19 +2,15 @@
 
 ## Description
 
-A rough metal is a surface of tiny mirror facets whose normals \(\omega_h\) follow a microfacet distribution \(D\). The Cook–Torrance BRDF of Walter et al. (2007) is
+A rough metal is a surface of tiny mirror facets whose normals \(\omega_h\) follow a microfacet distribution \(D\). The BRDF is that of Walter et al. (2007):
 
 $$
-f(\omega_o, \omega_i) = \frac{s\,F_\text{cond}(\omega_o\cdot\omega_h)\,D(\omega_h)\,G(\omega_o, \omega_i, \omega_h)}{4\cos\theta_o\cos\theta_i}, \qquad \omega_h = \frac{\omega_o + \omega_i}{\lVert\omega_o + \omega_i\rVert},
+f(\omega_o, \omega_i) = \frac{s\,F_\text{cond}(\omega_o \cdot \omega_h)\,D(\omega_h)\,G(\omega_o, \omega_i)}{4\cos\theta_o\cos\theta_i}
 $$
 
-where \(G\) is Smith's shadowing–masking term. Sampling draws \(\omega_h\) with density \(D(\omega_h)\cos\theta_h\) and reflects \(\omega_o\) about it; the change of variables from half vector to \(\omega_i\) gives
-
-$$
-p(\omega_i) = \frac{D(\omega_h)\cos\theta_h}{4\,(\omega_i\cdot\omega_h)}.
-$$
-
-GGX has longer tails than Beckmann, so highlights fade out more gradually. With `alpha_u` \(\ne\) `alpha_v` the highlight is stretched along the tangent, as on brushed metal.
+- \(\omega_h\) is the half vector, \(\omega_o + \omega_i\) normalised.
+- \(F_\text{cond}\) is the [conductor](conductor.md) Fresnel reflectance and \(s\) the specular reflectance.
+- \(G\) is Smith's shadowing–masking term.
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 520 212" aria-label="The tilted facet normal bisects the two directions. The average surface normal is vertical.">
@@ -39,6 +35,16 @@ GGX has longer tails than Beckmann, so highlights fade out more gradually. With 
 <figcaption>The sampled facet acts like a tiny mirror. Its normal \(\omega_h\) bisects the angle between the two directions. Tilting the facet changes the reflection even when the surface normal \(n\) stays fixed.</figcaption>
 </figure>
 
+GGX has longer tails than Beckmann, so highlights fade out more gradually. With different `alpha_u` and `alpha_v` the highlight is stretched along the tangent, as on brushed metal.
+
+## Sampling
+
+\(\omega_h\) is drawn with density \(D(\omega_h)\cos\theta_h\), and \(\omega_o\) is reflected about it. Changing variables from the half vector to \(\omega_i\) gives
+
+$$
+p(\omega_i) = \frac{D(\omega_h)\cos\theta_h}{4\,(\omega_i \cdot \omega_h)}
+$$
+
 ## Parameters
 
 | Name | Type | Default | Meaning |
@@ -54,7 +60,9 @@ GGX has longer tails than Beckmann, so highlights fade out more gradually. With 
 
 ## API
 
-[`RoughConductor`](../api/bsdf.md#api-BSDF-models), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution). All entries: [BSDFs API](../api/bsdf.md).
+[`RoughConductor`](../api/bsdf.md#api-BSDF-models), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

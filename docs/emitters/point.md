@@ -2,9 +2,13 @@
 
 ## Description
 
-A point light (`point`) emits intensity \(I\) equally in all directions from one point, set with `position` or as the origin of `to_world`. The radiance it delivers to a point at distance \(d\) is \(I/d^2\).
+A point light (`point`) emits intensity \(I\) equally in all directions from one point, set with `position` or as the origin of `to_world`. At distance \(d\) it delivers
 
-It is a delta light: it occupies no area, so a path can never hit it and it is reached only by next event estimation. `sample()` returns the direction to the light and \(I/d^2\) with density 1 and the `isDelta` flag, which gives it a MIS weight of 1.
+$$
+L = \frac{I}{d^2}
+$$
+
+It is a delta light: it has no area, so a path can never hit it and only next event estimation reaches it. `sample()` returns density 1 and the `isDelta` flag, which gives it a MIS weight of 1.
 
 ## Parameters
 
@@ -21,7 +25,9 @@ It is a delta light: it occupies no area, so a path can never hit it and it is r
 
 ## API
 
-[`PointLightEmitter`](../api/emitters.md#api-PointLightEmitter), [`EmitterSample`](../api/emitters.md#api-EmitterSample). All entries: [Emitters API](../api/emitters.md).
+[`PointLightEmitter`](../api/emitters.md#api-PointLightEmitter), [`EmitterSample`](../api/emitters.md#api-EmitterSample).
+
+All entries: [Emitters API](../api/emitters.md).
 
 ## Renders
 

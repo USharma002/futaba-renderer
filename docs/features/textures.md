@@ -2,7 +2,20 @@
 
 ## Description
 
-Bitmap textures (PNG, JPG, BMP, TGA, HDR, EXR) and procedural checkerboards, with repeat, mirror or clamp wrapping, bilinear or nearest filtering, and a `to_uv` transform. A texture can replace a BSDF's diffuse reflectance, specular reflectance or transmittance, its roughness `alpha` (read raw), or a mask's opacity. As in Mitsuba, uv (0, 0) is the top-left corner of an image.
+A texture is a bitmap (PNG, JPG, BMP, TGA, HDR, EXR) or a procedural checkerboard. It can replace
+
+- a BSDF's diffuse reflectance, specular reflectance or transmittance,
+- its roughness `alpha`, read raw,
+- the opacity of a [mask](../bsdfs/mask.md).
+
+## Lookup
+
+A `to_uv` transform is applied to the coordinates. As in Mitsuba, uv (0, 0) is the top-left corner of an image.
+
+| Setting | Choices |
+|---|---|
+| Wrapping | Repeat, mirror or clamp |
+| Filtering | Bilinear or nearest |
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 520 232" aria-label="At the same sample position, nearest filtering selects the upper left texel. Bilinear filtering weights the four centers by 45, 15, 30 and 10 percent in reading order.">
@@ -37,16 +50,23 @@ Bitmap textures (PNG, JPG, BMP, TGA, HDR, EXR) and procedural checkerboards, wit
 <figcaption>The red point is a quarter of the way right and 40% down from the top-left texel center to the opposite center. Bilinear filtering gives the top-left texel 75% of the horizontal weight and 60% of the vertical weight, for a combined 45%.</figcaption>
 </figure>
 
+## Normal and bump maps
+
+The `normalmap` and `bumpmap` wrappers read a texture to change the shading frame before the BSDF is built. See [Normal map](normalmap.md) and [Bump map](bumpmap.md).
+
 ## Files
 
 - `src/textures/texture.cuh`
+- `src/textures/image_texture.cuh` (CUDA texture objects)
 - `src/parser/image_loader.*`
-- `src/parser/scene_parser.cpp` (`parseTexture`, `setBsdfTexture`)
-- `src/scene/scene.cuh` (`Scene::bsdf`: normal and bump maps)
+- `src/parser/scene_parser_textures.cpp` (`parseTexture`)
+- `src/parser/scene_parser.cpp` (`setBsdfTexture`)
 
 ## API
 
-[`Texture`](../api/textures.md#api-Texture), [`TexelFormat`](../api/textures.md#api-TexelFormat), [`evalTexture`](../api/textures.md#api-evalTexture), [`decodeTexel`](../api/textures.md#api-decodeTexel). All entries: [Textures API](../api/textures.md).
+[`Texture`](../api/textures.md#api-Texture), [`TexelFormat`](../api/textures.md#api-TexelFormat), [`evalTexture`](../api/textures.md#api-evalTexture), [`decodeTexel`](../api/textures.md#api-decodeTexel).
+
+All entries: [Textures API](../api/textures.md).
 
 ## Renders
 
@@ -58,16 +78,6 @@ Bitmap textures (PNG, JPG, BMP, TGA, HDR, EXR) and procedural checkerboards, wit
 <img alt="Mitsuba 3" src="../images/textures_ref.jpg"/>
 </div>
 <figcaption>Bitmap and checkerboard textures. Left: Futaba, right: Mitsuba 3.</figcaption>
-</figure>
-
-**Normal and bump maps.** The `normalmap` and `bumpmap` wrappers perturb the shading frame before the BSDF is built. A normal map replaces the normal with \(2c - 1\) in the shading frame; a bump map displaces the surface along the normal by `scale` × the texture's luminance, and the new normal is the cross product of the displaced tangents. Left to right: smooth plastic, a normal map and a bump map.
-
-<figure>
-<div class="compare">
-<img alt="Futaba" src="../images/bumpmap_futaba.jpg"/>
-<img alt="Mitsuba 3" src="../images/bumpmap_ref.jpg"/>
-</div>
-<figcaption>Plastic eggs with no map, a normal map and a bump map. Left: Futaba, right: Mitsuba 3.</figcaption>
 </figure>
 
 **Roughness maps.** An `alpha` texture sets the microfacet roughness at each point. Here eight stripes run from alpha 0.02 to 0.6 on a GGX gold conductor.

@@ -2,13 +2,7 @@
 
 ## Description
 
-A sheet of glass so thin that the ray leaves it at the point it entered, such as a window pane modelled as a single surface. Light bounces back and forth inside the sheet; summing the geometric series of those bounces gives the total reflectance
-
-$$
-R = F + \frac{(1 - F)^2 F}{1 - F^2} = \frac{2F}{1 + F},
-$$
-
-and the rest, \(1 - R\), passes through. Because the two faces are parallel, the transmitted ray continues in its original direction, \(\omega_i = -\omega_o\), without being bent. Sampling picks reflection with probability \(R\); both lobes are deltas.
+A sheet of glass so thin that the ray leaves it at the point it entered, such as a window pane modelled as a single surface.
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 226" aria-label="Multiple reflections inside a parallel glass sheet reduce to reflection or straight transmission at one point in Futaba.">
@@ -39,6 +33,16 @@ and the rest, \(1 - R\), passes through. Because the two faces are parallel, the
 <figcaption>Each internal bounce can send more light out of either face. Futaba sums these paths into two probabilities and ignores the sideways displacement through the sheet.</figcaption>
 </figure>
 
+Light bounces back and forth inside the sheet. Summing the geometric series of those bounces gives the total reflectance:
+
+$$
+R = F + \frac{(1 - F)^2 F}{1 - F^2} = \frac{2F}{1 + F}
+$$
+
+The rest, \(1 - R\), passes through. The two faces are parallel, so the transmitted ray keeps its direction, \(\omega_i = -\omega_o\).
+
+Sampling picks reflection with probability \(R\). Both lobes are deltas.
+
 ## Parameters
 
 | Name | Type | Default | Meaning |
@@ -51,7 +55,9 @@ and the rest, \(1 - R\), passes through. Because the two faces are parallel, the
 
 ## API
 
-[`ThinDielectric`](../api/bsdf.md#api-BSDF-models). All entries: [BSDFs API](../api/bsdf.md).
+[`ThinDielectric`](../api/bsdf.md#api-BSDF-models).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

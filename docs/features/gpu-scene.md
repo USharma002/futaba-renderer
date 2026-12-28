@@ -2,9 +2,13 @@
 
 ## Description
 
-`Scene` holds device pointers to the vertices, faces, meshes, instances, materials, emitters and textures, and is passed to kernels by value. A `Mesh` is a range of the shared vertex and face arrays, stored once however many instances use it. Ray queries go to OptiX through a two-level structure: one acceleration structure per mesh in object space, and one over the `MeshInstance`s with their `to_world` matrices. A hit is built in object space and moved to world space, normals with the inverse transpose, so mirrored and non-uniformly scaled instances shade correctly.
+`Scene` holds device pointers to the vertices, faces, meshes, instances, materials, emitters and textures. It is passed to kernels by value.
 
-Secondary rays are offset along the geometric normal by an amount that grows with the position, so the offset stays above float precision at large coordinates.
+A `Mesh` is a range of the shared vertex and face arrays, stored once however many instances use it.
+
+## Two-level ray tracing
+
+OptiX traces rays through one acceleration structure per mesh in object space, and one over the `MeshInstance`s with their `to_world` matrices:
 
 <figure class="diagram">
 <svg aria-label="One mesh placed three times, and a ray moved into object space" class="dg" role="img" viewBox="0 0 640 326">
@@ -39,6 +43,14 @@ Secondary rays are offset along the geometric normal by an amount that grows wit
 <figcaption>OptiX builds one geometry acceleration structure (GAS) in object space. The instance acceleration structure (IAS) places that mesh three times using the blue transforms. For instance 2, the inverse transform <code>toObject</code> maps the red ray into object space for intersection with the shared GAS.</figcaption>
 </figure>
 
+A hit is built in object space and moved to world space. Normals use the inverse transpose, so mirrored and non-uniformly scaled instances shade correctly.
+
+Secondary rays are offset along the geometric normal. The offset grows with the position, so it stays above float precision at large coordinates.
+
+!!! note
+
+    The software two-level [BVH](bvh.md) in `bvh.cuh` mirrors the OptiX structure and is used only by the [heatmap](../integrators/debug.md) integrator, which counts the nodes it visits.
+
 ## Files
 
 - `src/scene/scene.cuh`
@@ -54,11 +66,9 @@ Secondary rays are offset along the geometric normal by an amount that grows wit
 
 ## API
 
-[`Scene`](../api/gpu-scene.md#api-Scene), [`SurfaceInteraction`](../api/gpu-scene.md#api-SurfaceInteraction), [`Triangle`](../api/gpu-scene.md#api-Triangle), [`Mesh`](../api/gpu-scene.md#api-Mesh), [`MeshInstance`](../api/gpu-scene.md#api-MeshInstance), [`OptixAccel`](../api/gpu-scene.md#api-OptixAccel), [`optixContext`](../api/gpu-scene.md#api-optixContext), [`BVH`](../api/gpu-scene.md#api-BVH). All entries: [GPU scene and ray tracing API](../api/gpu-scene.md).
+[`Scene`](../api/gpu-scene.md#api-Scene), [`SurfaceInteraction`](../api/gpu-scene.md#api-SurfaceInteraction), [`Triangle`](../api/gpu-scene.md#api-Triangle), [`Mesh`](../api/gpu-scene.md#api-Mesh), [`MeshInstance`](../api/gpu-scene.md#api-MeshInstance), [`OptixAccel`](../api/gpu-scene.md#api-OptixAccel), [`optixContext`](../api/gpu-scene.md#api-optixContext), [`BVH`](../api/gpu-scene.md#api-BVH).
 
-!!! note
-
-    The software two-level `BVH` in `bvh.cuh` mirrors the OptiX structure and is used only by the [heatmap](../integrators/debug.md) integrator, which counts the nodes it visits.
+All entries: [GPU scene and ray tracing API](../api/gpu-scene.md).
 
 ## Renders
 

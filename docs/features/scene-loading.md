@@ -4,9 +4,13 @@
 
 One loader reads both Nori and Mitsuba 3 XML. Each element's children are collected into a `PropertyList`, and a builder registered for the element's `type` turns it into a `Material` or `Emitter`. Unknown types fall back with a warning.
 
-The loader stores geometry in shared vertex and face arrays. Each `Mesh` identifies a range in both arrays. A `MeshInstance` places the mesh in the world and selects its material, optional light and media. Several shapes can reuse one mesh.
+## Geometry
 
-A `shapegroup` defines meshes once. Each `instance` adds one `MeshInstance` per shape in the group. Groups cannot be nested or contain area lights.
+Vertices and faces are stored in shared arrays:
+
+- A `Mesh` identifies a range in both arrays.
+- A `MeshInstance` places a mesh in the world and selects its material, optional light and media. Several shapes can reuse one mesh.
+- A `shapegroup` defines meshes once, and each `instance` adds one `MeshInstance` per shape in the group. Groups cannot be nested or contain area lights.
 
 <figure class="diagram">
 <svg aria-label="Class diagram of the scene objects" class="dg" role="img" style="max-width: 760px" viewBox="0 -45 765 677">
@@ -85,11 +89,87 @@ A `shapegroup` defines meshes once. Each `instance` adds one `MeshInstance` per 
 <figcaption>Selected fields of <code>LoadedScene</code> and the objects it stores. Arrows show array indices and offsets. Optional IDs use −1 for no reference. <code>MeshBuffers</code> provides a read-only view of the geometry arrays. Each face stores three local indices that <code>Mesh::triangle()</code> adds to <code>vertexOffset</code>.</figcaption>
 </figure>
 
+## Supported elements
+
+### Shapes
+
+`<shape>`, or `<mesh>` in Nori:
+
+| Type | Parameters |
+|---|---|
+| `obj`, `ply` | `filename` |
+| `rectangle`, `cube`, `disk` | |
+| `sphere` | `center`, `radius` |
+| `cylinder` | `p0`, `p1`, `radius` |
+| `shapegroup` | An `id`, and the shapes inside |
+| `instance` | A `<ref>` to a group, `to_world` |
+
+All shapes accept `to_world` (or `toWorld`), `flip_normals` and `face_normals`. Their children are a `<bsdf>` or `<ref>`, and an `<emitter type="area">`.
+
+### Emitters
+
+`<emitter>`, see [Emitters](../emitters/index.md):
+
+| Type | Where | Parameters |
+|---|---|---|
+| `area` | In a shape | `radiance` (colour or texture), `two_sided` |
+| `point` | Top level | `intensity`, `position` or `to_world` |
+| `spot` | Top level | `intensity`, `cutoff_angle`, `beam_width`, `to_world` |
+| `envmap` | Top level | `filename`, `scale`, `to_world` |
+| `constant` | Top level | `radiance` |
+
+### Materials and textures
+
+| Element | Type | Parameters |
+|---|---|---|
+| `<bsdf>` | A model | On its page, see [BSDFs](../bsdfs/index.md) |
+| `<bsdf>` | `twosided` | |
+| `<bsdf>` | `mask` | `opacity` |
+| `<bsdf>` | `normalmap`, `bumpmap` | A texture; `scale` for `bumpmap` |
+| `<texture>` | `bitmap` | `filename`, `raw`, `filter_type`, `wrap_mode`, `to_uv` |
+| `<texture>` | `checkerboard` | `color0`, `color1`, `to_uv` |
+
+### Media
+
+| Element | Type | Parameters |
+|---|---|---|
+| `<medium>` | `homogeneous` | `sigma_t`, `albedo`, `scale` |
+| `<medium>` | `heterogeneous` | `albedo`, `scale`, `<volume>` grids; see [Heterogeneous medium](../media/heterogeneous.md) |
+| `<phase>` | `isotropic` | |
+| `<phase>` | `hg` | `g` |
+
+A `<medium>` stands at the top level with an `id`, or in a shape as `interior` or `exterior`.
+
+### Camera
+
+`<sensor>`, or `<camera>` in Nori, of type `perspective` or `thinlens`:
+
+| Parameter | Meaning |
+|---|---|
+| `fov` or `focal_length` | Field of view |
+| `fov_axis` | `x`, `y`, `diagonal`, `smaller` or `larger` |
+| `aperture_radius`, `focus_distance` | Thin lens |
+| `to_world` | Position and orientation |
+| `<film>` | `width`, `height` |
+| `<sampler>` | `sample_count`; any type |
+
+### Integrator
+
+`<integrator>` takes `max_depth` and `rr_depth`. Its type is any name starting with `path` or `volpath`, or that of a [debug integrator](../integrators/debug.md).
+
+### Transforms
+
+`<transform>` holds `translate`, `scale`, `rotate`, `matrix` and `lookat`, applied in order.
+
 ## Files
 
 - `src/parser/scene_loader.h`
 - `src/parser/scene_loader.cpp`
 - `src/parser/scene_parser.*`
+- `src/parser/scene_parser_shapes.cpp`
+- `src/parser/scene_parser_textures.cpp`
+- `src/parser/scene_parser_media.cpp`
+- `src/parser/text_reader.h`
 - `src/parser/xml_reader.*`
 - `src/scene/scene_upload.cpp`
 - `src/parser/proplist.h`
@@ -103,20 +183,6 @@ A `shapegroup` defines meshes once. Each `instance` adds one `MeshInstance` per 
 
 ## API
 
-[`loadScene`](../api/scene-loading.md#api-loadScene), [`printSceneInfo`](../api/scene-loading.md#api-printSceneInfo), [`LoadedScene`](../api/scene-loading.md#api-LoadedScene), [`PropertyList`](../api/scene-loading.md#api-PropertyList), [`makeMaterial`](../api/scene-loading.md#api-makeMaterial), [`makeEmitter`](../api/scene-loading.md#api-makeEmitter), [`makeBuiltinShape`](../api/scene-loading.md#api-makeBuiltinShape), [`flipNormals`](../api/scene-loading.md#api-flipNormals), [`loadOBJ`](../api/scene-loading.md#api-loadOBJ), [`loadPLY`](../api/scene-loading.md#api-loadPLY), [`OBJMesh`](../api/scene-loading.md#api-OBJMesh), [`loadImage`](../api/scene-loading.md#api-loadImage). All entries: [Scene loading API](../api/scene-loading.md).
+[`loadScene`](../api/scene-loading.md#api-loadScene), [`printSceneInfo`](../api/scene-loading.md#api-printSceneInfo), [`LoadedScene`](../api/scene-loading.md#api-LoadedScene), [`PropertyList`](../api/scene-loading.md#api-PropertyList), [`makeMaterial`](../api/scene-loading.md#api-makeMaterial), [`makeEmitter`](../api/scene-loading.md#api-makeEmitter), [`makeBuiltinShape`](../api/scene-loading.md#api-makeBuiltinShape), [`flipNormals`](../api/scene-loading.md#api-flipNormals), [`loadOBJ`](../api/scene-loading.md#api-loadOBJ), [`loadPLY`](../api/scene-loading.md#api-loadPLY), [`OBJMesh`](../api/scene-loading.md#api-OBJMesh), [`loadImage`](../api/scene-loading.md#api-loadImage).
 
-To add a BSDF or emitter type: write a builder function and register its XML name in `materialBuilders()` or `emitterBuilders()`.
-
-## Supported elements
-
-| Element | Types | Parameters |
-|---|---|---|
-| `<mesh>`, `<shape>` | `obj`, `ply`, `rectangle`, `cube`, `sphere`, `disk`, `cylinder`, `shapegroup` (with an id), `instance` (a `<ref>` to a group and a `to_world`) | `filename`, `to_world`/`toWorld`, `flip_normals`, `face_normals`; sphere `center`, `radius`; cylinder `p0`, `p1`, `radius`. Children: `<bsdf>` or `<ref>`, `<emitter type="area">` |
-| `<camera>`, `<sensor>` | `perspective`, `thinlens` | `fov` or `focal_length`, `fov_axis` (`x`, `y`, `diagonal`, `smaller`, `larger`), `aperture_radius`, `focus_distance`, transform, `<film>` `width`/`height`, nested `<sampler>` |
-| `<bsdf>` | see [BSDFs](../bsdfs/index.md); wrappers `twosided`, `mask` (with `opacity`), `normalmap`, `bumpmap` (with `scale`) | per type |
-| `<emitter>` | `area` (in a shape), `envmap`, `constant`, `point`, `spot` (top level) | area: `radiance` (colour or texture), `two_sided`; envmap: `filename`, `scale`, `to_world`; constant: `radiance`; point: `intensity`, `position` or `to_world`; spot: `intensity`, `cutoff_angle`, `beam_width`, `to_world` |
-| `<texture>` | `bitmap`, `checkerboard` | `filename`, `raw`, `filter_type`, `wrap_mode`, `color0`, `color1`, `to_uv` |
-| `<sampler>` | any | `sample_count` |
-| `<medium>` | `homogeneous`, `heterogeneous` (top level with an id, in a shape as `interior`/`exterior`, or in the sensor) | `sigma_t`, `albedo`, `scale`; `<phase type="isotropic|hg">` with `g`; heterogeneous: `<volume>` grids, see [Heterogeneous medium](../media/heterogeneous.md) |
-| `<integrator>` | any name starting with `path` / `volpath`, debug names | `max_depth` |
-| `<transform>` | — | `translate`, `scale`, `rotate`, `matrix`, `lookat`, applied in order |
+All entries: [Scene loading API](../api/scene-loading.md).

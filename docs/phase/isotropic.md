@@ -5,10 +5,10 @@
 Light scatters equally in all directions:
 
 $$
-p(\omega_o, \omega_i) = \frac{1}{4\pi}.
+p(\omega_o, \omega_i) = \frac{1}{4\pi}
 $$
 
-\(\omega_i\) is sampled uniformly on the sphere, so \(p / \text{pdf} = 1\). It is the default when a medium has no `<phase>`.
+\(\omega_i\) is sampled uniformly on the sphere, so \(p / \text{pdf} = 1\). This is the default when a medium has no `<phase>`.
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 222" aria-label="Twelve evenly spaced example directions radiate from the center of a sphere. Dashed arrows point into the far hemisphere.">
@@ -45,7 +45,9 @@ $$
 
 ## API
 
-[`IsotropicPhaseFunction`](../api/media.md#api-IsotropicPhaseFunction). All entries: [Participating media API](../api/media.md).
+[`IsotropicPhaseFunction`](../api/media.md#api-IsotropicPhaseFunction).
+
+All entries: [Participating media API](../api/media.md).
 
 ## Renders
 

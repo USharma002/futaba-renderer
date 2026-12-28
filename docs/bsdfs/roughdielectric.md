@@ -2,13 +2,24 @@
 
 ## Description
 
-Frosted glass: the microfacet model of Walter et al. (2007) for both reflection and refraction. Reflection is the same as for a [rough conductor](roughconductor.md) with the dielectric Fresnel term. For refraction the half vector is \(\omega_h \propto -(\omega_o + \eta\,\omega_i)\), with \(\eta\) the index on the side of \(\omega_i\) relative to the side of \(\omega_o\), and
+Frosted glass: the microfacet model of Walter et al. (2007) for both reflection and refraction. Reflection is the same as for a [rough conductor](roughconductor.md), with the dielectric Fresnel term. Refraction is
 
 $$
-f_t(\omega_o, \omega_i) = \frac{|\omega_i\cdot\omega_h|\,|\omega_o\cdot\omega_h|\,\bigl(1 - F\bigr)\,D(\omega_h)\,G}{|\cos\theta_o|\,|\cos\theta_i|\,\bigl(\omega_o\cdot\omega_h + \eta\,(\omega_i\cdot\omega_h)\bigr)^2}.
+f_t(\omega_o, \omega_i) =
+\frac{\lvert\omega_o \cdot \omega_h\rvert\,\lvert\omega_i \cdot \omega_h\rvert}{\lvert\cos\theta_o\rvert\,\lvert\cos\theta_i\rvert}
+\cdot
+\frac{(1 - F)\,D(\omega_h)\,G(\omega_o, \omega_i)}{\bigl(\omega_o \cdot \omega_h + \eta\,(\omega_i \cdot \omega_h)\bigr)^2}
 $$
 
-Sampling first chooses reflection with probability \(F(\cos\theta_o)\), the Fresnel reflectance of the macro-surface clamped to \([0.05, 0.95]\), and refraction otherwise, then draws \(\omega_h\) and reflects or refracts about it. The normal is sampled with slightly widened roughness (Walter's correction), which lowers the largest sample weights at grazing angles.
+- \(\eta = \eta_i / \eta_o\) is the index on the side of \(\omega_i\) relative to the side of \(\omega_o\).
+- \(\omega_h\) is the half vector for refraction, \(-(\omega_o + \eta\,\omega_i)\) normalised.
+
+## Sampling
+
+1. Choose reflection with probability \(F(\cos\theta_o)\), clamped to \([0.05, 0.95]\), and refraction otherwise.
+2. Draw \(\omega_h\) and reflect or refract \(\omega_o\) about it.
+
+The normal is sampled with slightly widened roughness (Walter's correction), which lowers the largest sample weights at grazing angles.
 
 !!! note
 
@@ -29,7 +40,9 @@ Sampling first chooses reflection with probability \(F(\cos\theta_o)\), the Fres
 
 ## API
 
-[`RoughDielectric`](../api/bsdf.md#api-BSDF-models), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution). All entries: [BSDFs API](../api/bsdf.md).
+[`RoughDielectric`](../api/bsdf.md#api-BSDF-models), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

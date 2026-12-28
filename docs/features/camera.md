@@ -1,8 +1,10 @@
-# Camera, film and tone mapping
+# Camera
 
 ## Description
 
-A perspective camera with an optional thin lens: with `apertureRadius > 0` rays start on the lens disk and converge on the focus plane. The field of view is stored vertically; the loader converts Nori and Mitsuba `fov_axis` settings. `HDRFilm` accumulates linear radiance per pixel on the GPU; the display shows the running mean through a tone mapper and the sRGB curve.
+A perspective camera with an optional thin lens. The field of view is stored vertically; the loader converts Nori and Mitsuba `fov_axis` settings.
+
+## Pinhole
 
 <figure class="diagram">
 <svg aria-label="Pinhole camera" class="dg" role="img" viewbox="0 0 640 230">
@@ -24,6 +26,10 @@ A perspective camera with an optional thin lens: with `apertureRadius > 0` rays 
 </svg>
 <figcaption>With <code>apertureRadius = 0</code> every ray starts at the camera position and passes through its pixel on an image plane at distance 1, sized by the vertical field of view, so the whole scene is sharp.</figcaption>
 </figure>
+
+## Thin lens
+
+With `apertureRadius > 0`, rays start on the lens disk and converge on the focus plane.
 
 <figure class="diagram">
 <svg aria-label="Thin lens camera" class="dg" role="img" viewbox="0 0 640 230">
@@ -49,13 +55,12 @@ A perspective camera with an optional thin lens: with `apertureRadius > 0` rays 
 ## Files
 
 - `src/sensors/perspective.cuh`
-- `src/films/hdrfilm.cuh`
-- `src/films/bitmap.*`
-- `src/render/tonemap.cuh`
 
 ## API
 
-[`PerspectiveCamera`](../api/camera.md#api-PerspectiveCamera), [`HDRFilm`](../api/camera.md#api-HDRFilm), [`Bitmap`](../api/camera.md#api-Bitmap), [`TonemapType`](../api/camera.md#api-TonemapType), [`tonemap`](../api/camera.md#api-tonemap). All entries: [Camera, film and tone mapping API](../api/camera.md).
+[`PerspectiveCamera`](../api/camera.md#api-PerspectiveCamera).
+
+All entries: [Camera, film and tone mapping API](../api/camera.md).
 
 ## Renders
 

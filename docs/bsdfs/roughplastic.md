@@ -2,13 +2,26 @@
 
 ## Description
 
-The same layering as [plastic](plastic.md), with a rough coat. The specular part is the microfacet reflection of a dielectric,
+The same layering as [plastic](plastic.md), with a rough coat. The specular part is the microfacet reflection of a dielectric:
 
 $$
-f_\text{spec} = \frac{s\,F(\omega_o\cdot\omega_h)\,D(\omega_h)\,G}{4\cos\theta_o\cos\theta_i},
+f_\text{spec} = \frac{s\,F(\omega_o \cdot \omega_h)\,D(\omega_h)\,G(\omega_o, \omega_i)}{4\cos\theta_o\cos\theta_i}
 $$
 
-and the diffuse part uses, instead of \(1 - F\), the transmittance of the rough coat \(T(\cos\theta)\), the fraction of light that gets through it at each angle. \(T\) and the coat's internal reflectance have no closed form; `precomputeRoughPlastic()` integrates them numerically when the scene is loaded and stores \(T\) as a table over \(\cos\theta\), read with linear interpolation. Sampling chooses the specular lobe with a probability based on \(1 - T(\cos\theta_o)\) and the two weights, and the density is the mixture of both lobes.
+The diffuse part is that of plastic, with \(1 - F\) replaced by \(T(\cos\theta)\), the fraction of light that gets through the rough coat at each angle:
+
+$$
+f_\text{diffuse} = \frac{1}{\pi}
+\left(\frac{\eta_\text{ext}}{\eta_\text{int}}\right)^{\!2}
+T(\cos\theta_o)\,T(\cos\theta_i)\,
+\frac{\rho}{1 - \bar F_\text{int}}
+$$
+
+\(T\) and \(\bar F_\text{int}\) have no closed form. `precomputeRoughPlastic()` integrates them numerically when the scene is loaded and stores \(T\) as a table over \(\cos\theta\).
+
+## Sampling
+
+The specular lobe is chosen with a probability based on \(1 - T(\cos\theta_o)\) and the two reflectances, and the cosine hemisphere otherwise. The density is the mixture of both.
 
 ## Parameters
 
@@ -25,7 +38,9 @@ and the diffuse part uses, instead of \(1 - F\), the transmittance of the rough 
 
 ## API
 
-[`RoughPlastic`](../api/bsdf.md#api-BSDF-models), [`precomputeRoughPlastic`](../api/bsdf.md#api-precomputeRoughPlastic), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution). All entries: [BSDFs API](../api/bsdf.md).
+[`RoughPlastic`](../api/bsdf.md#api-BSDF-models), [`precomputeRoughPlastic`](../api/bsdf.md#api-precomputeRoughPlastic), [`MicrofacetDistribution`](../api/bsdf.md#api-MicrofacetDistribution).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

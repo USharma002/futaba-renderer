@@ -2,13 +2,13 @@
 
 ## Description
 
-An environment map (`envmap`) is a latitude-longitude image at infinity, oriented by `to_world` and multiplied by `scale`. It is importance-sampled with a `DiscreteDistribution2D` over its pixels, weighted by luminance times \(\sin\theta\) so that rows near the poles are not oversampled, and the image density is converted to solid angle,
+An environment map (`envmap`) is a latitude-longitude image at infinity, oriented by `to_world` and multiplied by `scale`. Rays that escape the scene evaluate it, weighted by MIS against light sampling.
 
-$$
-p(\omega) = \frac{p(u, v)}{2\pi^2 \sin\theta}.
-$$
+A `constant` emitter is the same light over a 1×1 white texel, with its `radiance` stored as the scale.
 
-Rays that escape the scene evaluate it, weighted by MIS against light sampling. A `constant` emitter is the same light over a 1×1 white texel, with its `radiance` stored as the scale.
+## Sampling
+
+Pixels are picked with a [`DiscreteDistribution2D`](../sampling/distributions.md), weighted by luminance times \(\sin\theta\) so that rows near the poles are not oversampled:
 
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 550 232" aria-label="Equal cells in a latitude-longitude map cover a smaller patch near the pole than at the equator.">
@@ -37,6 +37,12 @@ Rays that escape the scene evaluate it, weighted by MIS against light sampling. 
 <figcaption>The blue cells have equal area in the image. On the sphere, meridians converge at the poles. For equal luminance, the sampler gives the polar cell less weight through the \(\sin\theta\) factor.</figcaption>
 </figure>
 
+The density in the image is then converted to solid angle:
+
+$$
+p(\omega) = \frac{p(u, v)}{2\pi^2 \sin\theta}
+$$
+
 ## Parameters
 
 | Name | Type | Default | Meaning |
@@ -53,7 +59,9 @@ Rays that escape the scene evaluate it, weighted by MIS against light sampling. 
 
 ## API
 
-[`EnvmapEmitter`](../api/emitters.md#api-EnvmapEmitter), [`DiscreteDistribution2D`](../api/sampling.md#api-DiscreteDistribution2D). All entries: [Emitters API](../api/emitters.md).
+[`EnvmapEmitter`](../api/emitters.md#api-EnvmapEmitter), [`DiscreteDistribution2D`](../api/sampling.md#api-DiscreteDistribution2D).
+
+All entries: [Emitters API](../api/emitters.md).
 
 ## Renders
 

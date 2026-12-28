@@ -2,7 +2,15 @@
 
 ## Description
 
-Nori's ideal mirror reflects every ray about the normal, \(\omega_i = (-\omega_{o,x}, -\omega_{o,y}, \omega_{o,z})\) in the local frame, with weight equal to the albedo and no Fresnel term. It is a delta lobe: `eval` and `pdf` return 0 and only `sample` produces light. In Mitsuba it corresponds to `conductor` with `material` set to `none`, which is what the comparison uses.
+Nori's ideal mirror reflects every ray about the normal. In the local frame:
+
+$$
+\omega_i = (-\omega_{o,x},\; -\omega_{o,y},\; \omega_{o,z})
+$$
+
+The weight is the albedo, with no Fresnel term. The lobe is a delta, so `eval` and `pdf` return 0 and only `sample` produces light.
+
+In Mitsuba it corresponds to `conductor` with `material` set to `none`, which is what the comparison uses.
 
 ## Parameters
 
@@ -16,7 +24,9 @@ Nori's ideal mirror reflects every ray about the normal, \(\omega_i = (-\omega_{
 
 ## API
 
-[`Mirror`](../api/bsdf.md#api-BSDF-models). All entries: [BSDFs API](../api/bsdf.md).
+[`Mirror`](../api/bsdf.md#api-BSDF-models).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

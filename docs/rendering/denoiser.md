@@ -2,7 +2,14 @@
 
 ## Description
 
-The OptiX AI denoiser, HDR model, guided by the average albedo and camera-space shading normal of the first hit, which the film accumulates alongside the colour. It runs on the accumulated image after each frame and only changes the display, so switching it off shows the raw image. While it is on, Save EXR writes the denoised image. Turn it on in Render Settings → Denoiser.
+The OptiX AI denoiser with the HDR model. Two images guide it, which the [film](../features/film.md) accumulates alongside the colour:
+
+- the average albedo of the first hit,
+- its average shading normal in camera space.
+
+It runs on the accumulated image after each frame and only changes the display, so switching it off shows the raw image. While it is on, Save EXR writes the denoised image.
+
+Turn it on in Render Settings → Denoiser.
 
 ## Files
 
@@ -12,7 +19,9 @@ The OptiX AI denoiser, HDR model, guided by the average albedo and camera-space 
 
 ## API
 
-[`Denoiser`](../api/denoiser.md#api-Denoiser), [`toDisplayPixel`](../api/denoiser.md#api-toDisplayPixel). All entries: [Denoiser API](../api/denoiser.md).
+[`Denoiser`](../api/denoiser.md#api-Denoiser), [`toDisplayPixel`](../api/denoiser.md#api-toDisplayPixel).
+
+All entries: [Denoiser API](../api/denoiser.md).
 
 ## Renders
 

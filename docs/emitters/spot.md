@@ -2,13 +2,25 @@
 
 ## Description
 
-A spot light (`spot`) is a [point light](point.md) restricted to a cone. It sits at the origin of `to_world` and points along its \(+z\) axis, so it is usually placed with `lookat`. The intensity is scaled by a falloff in the angle \(\theta\) between the axis and the direction to the shaded point, linear in angle as in Mitsuba 3:
+A spot light (`spot`) is a [point light](point.md) restricted to a cone. It sits at the origin of `to_world` and points along its \(+z\) axis, so it is usually placed with `lookat`. At distance \(d\) it delivers
 
 $$
-f(\theta) = \begin{cases} 1 & \theta \le \theta_\text{beam} \\ \dfrac{\theta_\text{cutoff} - \theta}{\theta_\text{cutoff} - \theta_\text{beam}} & \theta_\text{beam} < \theta < \theta_\text{cutoff} \\ 0 & \theta \ge \theta_\text{cutoff}\end{cases}
+L = \frac{I\,f(\theta)}{d^2}
 $$
 
-and the delivered radiance is \(I\,f(\theta)/d^2\). `cutoff_angle` (default 20°) and `beam_width` (default ¾ of the cutoff, at most the cutoff) are half-angles in degrees, measured from the axis. Like a point light it is a delta light, sampled only by next event estimation.
+where \(\theta\) is the angle between the axis and the direction to the shaded point. Like a point light it is a delta light, sampled only by next event estimation.
+
+## Falloff
+
+The falloff is linear in angle, as in Mitsuba 3:
+
+$$
+f(\theta) = \begin{cases}
+1 & \theta \le \theta_\text{beam} \\[0.4em]
+\dfrac{\theta_\text{cutoff} - \theta}{\theta_\text{cutoff} - \theta_\text{beam}} & \theta_\text{beam} < \theta < \theta_\text{cutoff} \\[0.9em]
+0 & \theta \ge \theta_\text{cutoff}
+\end{cases}
+$$
 
 <figure class="diagram">
 <svg aria-label="Spot light cone and falloff" class="dg" role="img" viewbox="0 0 640 270">
@@ -41,7 +53,7 @@ and the delivered radiance is \(I\,f(\theta)/d^2\). `cutoff_angle` (default 20°
 |---|---|---|---|
 | `intensity` | colour | 1 | Intensity \(I\) along the axis, in W/sr |
 | `cutoff_angle` | float | 20 | Half-angle of the cone, in degrees |
-| `beam_width` | float | ¾ of `cutoff_angle` | Half-angle of the full-intensity core, in degrees |
+| `beam_width` | float | ¾ of `cutoff_angle` | Half-angle of the full-intensity core, in degrees; at most the cutoff |
 
 ## Files
 
@@ -51,7 +63,9 @@ and the delivered radiance is \(I\,f(\theta)/d^2\). `cutoff_angle` (default 20°
 
 ## API
 
-[`SpotLightEmitter`](../api/emitters.md#api-SpotLightEmitter), [`EmitterSample`](../api/emitters.md#api-EmitterSample). All entries: [Emitters API](../api/emitters.md).
+[`SpotLightEmitter`](../api/emitters.md#api-SpotLightEmitter), [`EmitterSample`](../api/emitters.md#api-EmitterSample).
+
+All entries: [Emitters API](../api/emitters.md).
 
 ## Renders
 

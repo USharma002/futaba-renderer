@@ -16,6 +16,8 @@ Single-bounce integrators for inspecting a scene. All have the same `sample(ray,
 
 ## Ambient occlusion
 
+Each camera sample tests one direction drawn uniformly over the shading hemisphere. A blocked ray contributes 0, and a visible one \(2\cos\theta\), which accounts for the uniform density.
+
 <figure class="diagram">
 <svg class="dg" role="img" viewBox="0 0 560 220" aria-label="Uniform hemisphere samples from a surface point. Visible rays contribute a cosine-weighted value and rays that hit an obstacle contribute zero.">
   <path class="thin dash" d="M85 187 A165 165 0 0 1 415 187"/>
@@ -39,7 +41,7 @@ Single-bounce integrators for inspecting a scene. All have the same `sample(ray,
   <circle cx="250" cy="187" r="3.5"/>
   <text x="250" y="208" text-anchor="middle">First surface hit</text>
 </svg>
-<figcaption>Each camera sample tests one direction drawn uniformly over the shading hemisphere. A blocked ray contributes zero. A visible ray contributes \(2\cos\theta\) after accounting for the uniform sampling density. Several samples are shown together.</figcaption>
+<figcaption>Several samples shown together.</figcaption>
 </figure>
 
 ## Files
@@ -51,6 +53,8 @@ Single-bounce integrators for inspecting a scene. All have the same `sample(ray,
 - `src/integrator/phong.cuh`
 - `src/integrator/primitives.cuh`
 - `src/integrator/heatmap.cuh`
+
+## Renders
 
 <figure>
 <div class="switch">

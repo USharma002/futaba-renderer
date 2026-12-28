@@ -79,7 +79,7 @@ The settings window. Edits RenderSettings in place and reports actions through c
 :   - **Parameter** `name` (std::string)
     - **Parameter** `renderedTriangles, storedTriangles` (size_t)
 
-**setMaxDepth**(depth)
+**setMaxDepth, setRrDepth**(depth)
 :   Clamped to 4096.
 
 **setFov, setFps**(value)
@@ -87,6 +87,11 @@ The settings window. Edits RenderSettings in place and reports actions through c
 
 **setLens**(aperture, focusDistance)
 :   - **Parameter** `aperture, focusDistance` (float)
+
+**setLensRange**(maxAperture, minFocusDistance, maxFocusDistance)
+:   Slider ranges, set from the scene's size when it loads.
+
+    - **Parameter** `maxAperture, minFocusDistance, maxFocusDistance` (float)
 
 ## **futaba::drawAxisGizmo**(vg, camera, windowWidth) <span class="src">gui/axis_gizmo.h</span> { #api-drawAxisGizmo .api data-toc-label="drawAxisGizmo" }
 

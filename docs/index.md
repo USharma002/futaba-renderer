@@ -7,9 +7,14 @@ Documentation of features, source files and API · [GitHub](https://github.com/U
 <figcaption>Glass chess set rendered by Futaba. <a href="gallery.html">View the gallery</a></figcaption>
 </figure>
 
-Futaba is a physically based renderer written in C++ and CUDA. Rays are traced on the GPU with NVIDIA OptiX; shading, sampling and integration run in CUDA code that is shared between host and device. It reads Nori and Mitsuba 3 XML scenes, renders interactively in a NanoGUI viewer or offline to EXR, and is checked image by image against Mitsuba 3; the comparisons are on each feature's page.
+Futaba is a physically based renderer written in C++ and CUDA.
 
-The menu on the left follows the code: every feature has a page with a short description, the files that implement it, links to its API and, where applicable, a comparison with Mitsuba 3. The API reference is grouped by the same components. Comparison images are interactive: hover or drag to move the divider.
+- **On the GPU.** Rays are traced with NVIDIA OptiX. Shading, sampling and integration run in CUDA code shared between host and device.
+- **Nori and Mitsuba 3 scenes.** Both XML formats are read by one loader.
+- **Interactive or offline.** Render in a NanoGUI viewer, or straight to EXR.
+- **Checked against Mitsuba 3.** The comparisons are on each feature's page; hover or drag over an image to move the divider.
+
+The menu on the left follows the code. Every feature has a page with a short description, the files that implement it and links to its API.
 
 ## Building and running
 
@@ -38,6 +43,7 @@ futaba scene.xml -o out.exr    render without the viewer and save the image
 | `--depth N` | Maximum path depth, `-1` for unlimited | Scene's `max_depth`, else unlimited |
 | `--width N`, `--height N` | Image size | Scene's film |
 | `--integrator NAME` | `path`, `volpath`, `normals`, `ao`, `albedo`, `depth`, `phong`, `primitives`, `heatmap` | Scene's integrator, else `path` |
+| `--light-sampler NAME` | `uniform`, `power`, `bvh` | `power` |
 
 Offline renders use vertex normals and treat unlimited depth as 1024 bounces with Russian roulette.
 

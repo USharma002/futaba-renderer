@@ -7,13 +7,14 @@
 - **Parameter** `error` (std::string&): Receives the reason on failure, with the line in the XML file
 - **Returns** → bool: True on success. Problems that do not stop loading are added to out.warnings.
 
-## **futaba::printSceneInfo**(scene, xmlPath, loadMs) <span class="src">parser/scene_loader.h</span> { #api-printSceneInfo .api data-toc-label="printSceneInfo" }
+## **futaba::printSceneInfo**(scene, xmlPath, loadMs, lightSampler) <span class="src">parser/scene_loader.h</span> { #api-printSceneInfo .api data-toc-label="printSceneInfo" }
 
 Prints a summary of the scene and its warnings to stdout.
 
 - **Parameter** `scene` ([LoadedScene](#api-LoadedScene))
 - **Parameter** `xmlPath` (std::string)
 - **Parameter** `loadMs` (double): Load time to report
+- **Parameter** `lightSampler` (LightSamplerType): Light sampler to report
 
 ## *struct* futaba::**LoadedScene** <span class="src">parser/scene_loader.h</span> { #api-LoadedScene .api data-toc-label="LoadedScene" }
 
@@ -67,7 +68,7 @@ Host-side result of loading a scene file.
 *field* **filmWidth, filmHeight** : int
 :   Image size
 
-*field* **sampleCount, maxDepth** : int
+*field* **sampleCount, maxDepth, rrDepth** : int
 :   From &lt;sampler> and &lt;integrator>; 0 if not given, max depth −1 is unlimited
 
 *field* **integrator** : std::string
@@ -190,12 +191,20 @@ Indexed triangle mesh as read from a file.
 **triangleCount**() → size_t
 :   
 
-## **futaba::loadImage**(path, raw, width, height, texels, format) <span class="src">parser/image_loader.h</span> { #api-loadImage .api data-toc-label="loadImage" }
+## **futaba::loadImage**(path) → [Image](#api-Image) <span class="src">parser/image_loader.h</span> { #api-loadImage .api data-toc-label="loadImage" }
 
 Loads an image as packed texels. Throws on failure.
 
 - **Parameter** `path` (std::string): PNG, JPG, BMP, TGA, HDR or EXR
-- **Parameter** `raw` (bool): Store 8-bit images without sRGB decoding
-- **Parameter** `width, height` (int&): Output size
-- **Parameter** `texels` (std::vector&lt;uint32_t>&): Output pixels, row 0 at the top
-- **Parameter** `format` ([TexelFormat](textures.md#api-TexelFormat)&): Output format
+- **Returns** → [Image](#api-Image)
+
+## *struct* futaba::**Image** <span class="src">parser/image_loader.h</span> { #api-Image .api data-toc-label="Image" }
+
+*field* **width, height** : int
+:   
+
+*field* **format** : [TexelFormat](textures.md#api-TexelFormat)
+:   SRGB8 for 8-bit files, RGB9E5 for HDR and EXR
+
+*field* **texels** : std::vector&lt;uint32_t>
+:   One word per pixel, row 0 at the top

@@ -2,7 +2,7 @@
 
 ## Description
 
-Smooth glass or water. At the boundary light is reflected with the dielectric Fresnel reflectance \(F(\cos\theta_o)\) and refracted otherwise, by Snell's law with relative index \(\eta = \eta_\text{ext}/\eta_\text{int}\) when entering and its inverse when leaving. Sampling picks reflection with probability \(F\) and refraction with \(1 - F\), so the weight of either is the tint alone, except that a refraction is also weighted by \(\eta^2\), with \(\eta\) the index on the side of \(\omega_o\) relative to the side of \(\omega_i\): radiance is squeezed into a smaller solid angle inside a denser medium. Beyond the critical angle \(F = 1\) and all light is reflected. Both lobes are deltas.
+Smooth glass or water. Light is reflected with the Fresnel reflectance \(F(\cos\theta_o)\) and refracted otherwise:
 
 <figure class="diagram">
 <svg aria-label="Reflection and refraction at a dielectric boundary" class="dg" role="img" viewbox="0 0 640 245">
@@ -26,6 +26,23 @@ Smooth glass or water. At the boundary light is reflected with the dielectric Fr
 <figcaption>A smooth dielectric reflects with probability \(F(\cos\theta_o)\) and otherwise refracts by Snell's law.</figcaption>
 </figure>
 
+The direction of refraction follows Snell's law with the relative index
+
+$$
+\eta = \frac{\eta_o}{\eta_i}
+$$
+
+where \(\eta_o\) and \(\eta_i\) are the indices on the sides of \(\omega_o\) and \(\omega_i\). Entering the glass, this is \(\eta_\text{ext} / \eta_\text{int}\). Beyond the critical angle \(F = 1\) and all light is reflected.
+
+## Sampling
+
+| Lobe | Probability | Weight |
+|---|---|---|
+| Reflection | \(F\) | Tint |
+| Refraction | \(1 - F\) | Tint \(\times\,\eta^2\) |
+
+The factor \(\eta^2\) is there because radiance is squeezed into a smaller solid angle inside a denser medium. Both lobes are deltas.
+
 ## Parameters
 
 | Name | Type | Default | Meaning |
@@ -43,7 +60,9 @@ Smooth glass or water. At the boundary light is reflected with the dielectric Fr
 
 ## API
 
-[`Dielectric`](../api/bsdf.md#api-BSDF-models), [`fresnel`](../api/math.md#api-fresnel). All entries: [BSDFs API](../api/bsdf.md).
+[`Dielectric`](../api/bsdf.md#api-BSDF-models), [`fresnel`](../api/math.md#api-fresnel).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 

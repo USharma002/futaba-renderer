@@ -2,13 +2,16 @@
 
 ## Description
 
-A smooth metal reflects about the normal like a mirror, weighted by the Fresnel reflectance of a conductor with complex index of refraction \(\eta + ik\), evaluated per colour channel:
+A smooth metal reflects about the normal like a [mirror](mirror.md). The reflection is weighted by the Fresnel reflectance of a conductor, evaluated per colour channel:
 
 $$
-\omega_i = \text{reflect}(\omega_o), \qquad \text{weight} = s\,F_\text{cond}(\cos\theta_o;\ \eta, k).
+\text{weight} = s\,F_\text{cond}(\cos\theta_o;\; \eta, k)
 $$
 
-\(\eta\) and \(k\) are relative to the outside medium (\(\eta/\eta_\text{ext}\), \(k/\eta_\text{ext}\)). Named materials give RGB values of \(\eta\) and \(k\) for common metals; `none` is a perfect reflector with \(F = 1\). The lobe is a delta.
+- \(s\) is the specular reflectance.
+- \(\eta + ik\) is the complex index of refraction, relative to the outside medium.
+
+Named materials give RGB values of \(\eta\) and \(k\) for common metals. `none` is a perfect reflector with \(F = 1\). The lobe is a delta.
 
 ## Parameters
 
@@ -26,7 +29,9 @@ $$
 
 ## API
 
-[`Conductor`](../api/bsdf.md#api-BSDF-models), [`fresnelConductor`](../api/math.md#api-fresnelConductor). All entries: [BSDFs API](../api/bsdf.md).
+[`Conductor`](../api/bsdf.md#api-BSDF-models), [`fresnelConductor`](../api/math.md#api-fresnelConductor).
+
+All entries: [BSDFs API](../api/bsdf.md).
 
 ## Renders
 
