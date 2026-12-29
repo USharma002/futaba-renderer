@@ -139,6 +139,7 @@ void Viewer::loadScene(const std::string& path) {
     printSceneInfo(loaded, path,
                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(),
                    m_settings.lightSampler);
+    m_materialPanel.hide();
     loaded.upload(m_scene);
 
     // Move speed defaults to 10% of the scene box's largest side per second
@@ -186,6 +187,19 @@ void Viewer::saveImage(const std::string& path) {
 // State changes
 // ---------------------------------------------------------------------------
 
+void Viewer::editMaterialAt(const nanogui::Vector2i& p) {
+    const Point2f position((p.x() + 0.5f) / width(), (p.y() + 0.5f) / height());
+    const int id = pickMaterial(m_scene, m_camera, m_settings, position);
+    if (id < 0) {
+        m_materialPanel.hide();
+        return;
+    }
+    m_materialPanel.show(m_scene.readMaterial(id), [this, id](const Material& material) {
+        m_scene.writeMaterial(id, material);
+        restartAccumulation();
+    });
+}
+
 void Viewer::cameraChanged() {
     m_camera = m_cameraController.camera(aspect());
     restartAccumulation();
@@ -219,6 +233,11 @@ bool Viewer::mouseButtonEvent(const nanogui::Vector2i& p, int button, bool down,
                               int modifiers) {
     if (Screen::mouseButtonEvent(p, button, down, modifiers))
         return true;
+
+    if (button == GLFW_MOUSE_BUTTON_LEFT && down && (modifiers & GLFW_MOD_CONTROL)) {
+        editMaterialAt(p);
+        return true;
+    }
 
     if (button == GLFW_MOUSE_BUTTON_LEFT || button == GLFW_MOUSE_BUTTON_RIGHT) {
         m_cameraController.setDragging(down);

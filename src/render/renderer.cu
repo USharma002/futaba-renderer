@@ -30,10 +30,33 @@ void renderFrame(const Scene&             scene,
     params.height                   = film.height;
     params.sampleIndex              = film.sampleCount;
     params.seed                     = ++frame;
+    params.pickedMaterial           = nullptr;
 
     if (scene.optix.handle == 0)
         return;
     launchOptix(params);
+}
+
+int pickMaterial(const Scene& scene, const PerspectiveCamera& camera, const RenderSettings& settings,
+                 const Point2f& position)
+{
+    if (scene.optix.handle == 0)
+        return -1;
+
+    FrameParams params = {};
+    params.scene        = scene;
+    params.camera       = camera;
+    params.settings     = settings;
+    params.width        = 1;
+    params.height       = 1;
+    params.pickPosition = position;
+    CUDA_CHECK(cudaMalloc(&params.pickedMaterial, sizeof(int)));
+
+    int materialId = -1;
+    if (launchOptix(params))
+        CUDA_CHECK(cudaMemcpy(&materialId, params.pickedMaterial, sizeof(int), cudaMemcpyDeviceToHost));
+    CUDA_CHECK(cudaFree(params.pickedMaterial));
+    return materialId;
 }
 
 } // namespace futaba

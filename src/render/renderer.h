@@ -43,4 +43,8 @@ void renderFrame(const Scene&            scene,
                  HDRFilm&                 film,
                  uchar4*                  display);
 
+// Material id of the first surface seen at position (0 to 1, from the top left), -1 for none
+int pickMaterial(const Scene& scene, const PerspectiveCamera& camera, const RenderSettings& settings,
+                 const Point2f& position);
+
 } // namespace futaba

@@ -7,6 +7,7 @@
 #include "camera_controller.h"
 #include "denoiser.h"
 #include "display.h"
+#include "material_panel.h"
 #include "renderer.h"
 #include "settings_panel.h"
 
@@ -37,6 +38,7 @@ private:
     void updateFps(double now);
     void renderAndPresent();
 
+    void editMaterialAt(const nanogui::Vector2i& p);
     void cameraChanged();
     void restartAccumulation();
     float aspect() const;
@@ -48,6 +50,7 @@ private:
     std::unique_ptr<HDRFilm>       m_film;
     std::unique_ptr<Display>       m_display;
     std::unique_ptr<SettingsPanel> m_panel;
+    MaterialPanel                  m_materialPanel{this};
     Denoiser                       m_denoiser;
 
     double m_fpsTimer   = 0.0;

@@ -46,6 +46,13 @@ __device__ inline Color3f traceRay(const Ray3f& ray, const FrameParams& p, Sampl
 
 template<Raygen mode>
 __device__ inline void renderPixel(int x, int y, const FrameParams& p) {
+    if (p.pickedMaterial) {
+        SurfaceInteraction si;
+        const Ray3f ray = p.camera.sampleRay(p.pickPosition.x, p.pickPosition.y, Point2f(0.f, 0.f));
+        *p.pickedMaterial = p.scene.intersect(ray, ray.mint, ray.maxt, si) ? si.material_id : -1;
+        return;
+    }
+
     const int pixel = y * p.width + x;
 
     Sampler sampler(mixBits(((uint64_t)p.seed << 32) | (uint32_t)pixel));

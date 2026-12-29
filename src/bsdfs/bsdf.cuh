@@ -34,6 +34,8 @@ struct BSDF {
     Color3f         specularTransmittance = Color3f(1.f);
     float           alphaU = 0.1f;
     float           alphaV = 0.1f;
+    float           metallic  = 0.f;
+    float           roughness = 0.5f;
 
     // Samples wi for the given wo. Returns f * |cos theta_i| / pdf; bs.wi is in world space.
     HD Color3f sample(const Vector3f& wo, BSDFSample& bs, const Point2f& u) const {
@@ -106,7 +108,7 @@ struct BSDF {
                 break;
             }
             case BSDF_ID_PRINCIPLED: {
-                Principled principled(albedo, m);
+                Principled principled(albedo, metallic, roughness, m);
                 weight = principled.sample(woLocal, bs, u);
                 break;
             }
@@ -203,7 +205,7 @@ struct BSDF {
                 break;
             }
             case BSDF_ID_PRINCIPLED: {
-                Principled principled(albedo, m);
+                Principled principled(albedo, metallic, roughness, m);
                 f = principled.eval(woLocal, wiLocal);
                 break;
             }
@@ -280,7 +282,7 @@ struct BSDF {
                 return diffuseTransmission.pdf(woLocal, wiLocal);
             }
             case BSDF_ID_PRINCIPLED: {
-                Principled principled(albedo, m);
+                Principled principled(albedo, metallic, roughness, m);
                 return principled.pdf(woLocal, wiLocal);
             }
             default: {

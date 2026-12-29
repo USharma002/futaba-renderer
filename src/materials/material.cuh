@@ -66,6 +66,7 @@ struct Material {
     float    specTrans      = 0.f;
     float    sheen          = 0.f;
     float    sheenTint      = 0.5f;
+    float    flatness       = 0.f;
     float    clearcoat      = 0.f;
     float    clearcoatGloss = 0.f;
 
@@ -80,6 +81,8 @@ struct Material {
     float    bumpScale   = 1.f;
     int      transmissionTex = -1;   // specularTransmittance
     int      alphaTex        = -1;   // isotropic alpha, replaces alphaU and alphaV
+    int      metallicTex     = -1;   // principled
+    int      roughnessTex    = -1;   // principled
 
     // mask: probability that a ray stops at the surface
     float    opacity    = 1.f;

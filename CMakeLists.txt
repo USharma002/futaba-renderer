@@ -65,6 +65,7 @@ add_executable(futaba
     src/gui/camera_controller.cpp
     src/gui/display.cpp
     src/gui/settings_panel.cpp
+    src/gui/material_panel.cpp
     src/gui/axis_gizmo.cpp
 
     ext/pugixml/src/pugixml.cpp

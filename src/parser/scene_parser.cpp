@@ -162,6 +162,14 @@ void SceneParser::setBsdfTexture(Material& m, const std::string& bsdfType, const
         m.alphaTex = parseTexture(node, true);
         if (m.alphaTex >= 0)
             m.alphaU = m.alphaV = m_out.textures[m.alphaTex].mean.x;
+    } else if (name == "metallic" && m.type == BSDF_ID_PRINCIPLED) {
+        m.metallicTex = parseTexture(node, true);
+        if (m.metallicTex >= 0)
+            m.metallic = m_out.textures[m.metallicTex].mean.x;
+    } else if (name == "roughness" && m.type == BSDF_ID_PRINCIPLED) {
+        m.roughnessTex = parseTexture(node, true);
+        if (m.roughnessTex >= 0)
+            m.roughness = m_out.textures[m.roughnessTex].mean.x;
     } else if (name == "normalmap") {
         m.normalTex = parseTexture(node, true);
     } else {

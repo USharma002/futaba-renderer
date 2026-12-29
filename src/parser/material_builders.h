@@ -118,6 +118,7 @@ inline Material make_principled_material(const PropertyList& props) {
     m.specTrans      = props.getFloat("spec_trans", 0.f);
     m.sheen          = props.getFloat("sheen", 0.f);
     m.sheenTint      = props.getFloat("sheen_tint", 0.5f);
+    m.flatness       = props.getFloat("flatness", 0.f);
     m.clearcoat      = props.getFloat("clearcoat", 0.f);
     m.clearcoatGloss = props.getFloat("clearcoat_gloss", 0.f);
 

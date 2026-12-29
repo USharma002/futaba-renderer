@@ -150,6 +150,8 @@ struct Scene {
         b.specularTransmittance = m.transmissionTex >= 0 ? texture(m.transmissionTex, si.uv) : m.specularTransmittance;
         b.alphaU = m.alphaTex >= 0 ? texture(m.alphaTex, si.uv).x : m.alphaU;
         b.alphaV = m.alphaTex >= 0 ? b.alphaU : m.alphaV;
+        b.metallic  = m.metallicTex >= 0 ? texture(m.metallicTex, si.uv).x : m.metallic;
+        b.roughness = m.roughnessTex >= 0 ? texture(m.roughnessTex, si.uv).x : m.roughness;
 
         // With equal IORs refraction goes straight through, which the rough model cannot sample
         if (m.type == BSDF_ID_ROUGH_DIELECTRIC && m.intIOR == m.extIOR)
@@ -213,6 +215,17 @@ struct Scene {
         hasPassThrough = false;
         for (uint32_t i = 0; i < count; ++i)
             hasPassThrough |= data[i].type == BSDF_ID_NULL || data[i].hasMask();
+    }
+
+    // One material, copied back from or to the GPU
+    Material readMaterial(int id) const {
+        Material material;
+        CUDA_CHECK(cudaMemcpy(&material, materials + id, sizeof(Material), cudaMemcpyDeviceToHost));
+        return material;
+    }
+
+    void writeMaterial(int id, const Material& material) {
+        CUDA_CHECK(cudaMemcpy(materials + id, &material, sizeof(Material), cudaMemcpyHostToDevice));
     }
 
     void setMeshes(const Mesh* data, uint32_t count) {

@@ -17,6 +17,8 @@ struct FrameParams {
     int               height;
     int               sampleIndex;
     unsigned int      seed;
+    int*              pickedMaterial;       // set only by pickMaterial()
+    Point2f           pickPosition;
 };
 
 } // namespace futaba
