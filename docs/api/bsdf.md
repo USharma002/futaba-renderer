@@ -70,7 +70,7 @@ Bit set of lobe properties, as in pbrt-v4: reflection, transmission, diffuse, gl
 
 ## **BSDF models** <span class="src">bsdfs/*.cuh</span> { #api-BSDF-models .api data-toc-label="BSDF models" }
 
-Every model has the same three functions, in the local frame. `Diffuse`, `DiffuseTransmission`, `Mirror`, `Conductor`, `RoughConductor`, `Plastic`, `RoughPlastic`, `Dielectric`, `RoughDielectric`, `ThinDielectric`, `Microfacet`, `NullBSDF`.
+Every model has the same three functions, in the local frame. `Diffuse`, `DiffuseTransmission`, `Mirror`, `Conductor`, `RoughConductor`, `Plastic`, `RoughPlastic`, `Dielectric`, `RoughDielectric`, `ThinDielectric`, `Principled`, `Microfacet`, `NullBSDF`.
 
 **sample**(wo, bs, s2) → [Color3f](math.md#api-Vector3)
 :   - **Parameter** `wo` ([Vector3f](math.md#api-Vector3)): Local outgoing direction
@@ -161,6 +161,12 @@ Parameters of every BSDF type in one record, referenced by MeshInstance::materia
 *field* **albedoTex, specularTex, normalTex, bumpTex, transmissionTex, alphaTex** : int
 :   Texture ids, or −1; alphaTex is an isotropic roughness that replaces alphaU and alphaV
 
+*field* **metallic, roughness, anisotropic, specTint, specTrans, sheen, sheenTint, flatness, clearcoat, clearcoatGloss** : float
+:   [Disney principled](../bsdfs/principled.md) parameters; the base colour is albedo and `eta` is intIOR
+
+*field* **metallicTex, roughnessTex** : int
+:   Texture ids of the principled metallic and roughness, or −1
+
 *field* **bumpScale** : float
 :   
 
@@ -186,6 +192,7 @@ Which [BSDF model](#api-BSDF-models) a [Material](#api-Material) uses.
 - **Value** `BSDF_ID_MICROFACET`: [Microfacet](../bsdfs/microfacet.md)
 - **Value** `BSDF_ID_NULL`: [Null](../bsdfs/null.md)
 - **Value** `BSDF_ID_DIFFUSE_TRANSMISSION`: [Diffuse transmission](../bsdfs/diffusetransmission.md)
+- **Value** `BSDF_ID_PRINCIPLED`: [Disney principled](../bsdfs/principled.md)
 
 ## **futaba::normalMapFrame**(si, c) → [Frame](math.md#api-Frame) <span class="src">bsdfs/normal_map.cuh</span> { #api-normalMapFrame .api data-toc-label="normalMapFrame" }
 

@@ -43,9 +43,13 @@ Futaba is a learning-oriented, physically based renderer written in **C++ and CU
   ![Viewer](assets/futaba-window.png)
 
   - WASD to move, Q/E down and up, Shift to move faster, drag to look, scroll to zoom.
+  - Ctrl + click an object to edit its material (diffuse and principled) while it renders:
+
+    ![Material panel](docs/images/material_panel.jpg)
+
   - Orientation gizmo in the corner.
   - Side panel for the integrator, max depth, Russian roulette depth, next event estimation, anti-aliasing, smooth shading and field of view.
-  - Render settings for tonemapping (Reinhard, ACES, Filmic), the denoiser and accumulation.
+  - Render settings for tonemapping (Reinhard, ACES, Filmic), the light sampler (uniform, power, light BVH), the denoiser and accumulation.
   - Load scenes and save EXR images from the window.
 - **Scene loading**:
   - Mitsuba 3 XML, with loading based on the Nori renderer.
@@ -56,7 +60,7 @@ Futaba is a learning-oriented, physically based renderer written in **C++ and CU
   - **Volumetric path tracing** in homogeneous media and NanoVDB grid media with blackbody emission, with isotropic and Henyey–Greenstein phase functions.
   - **Next event estimation** with multiple importance sampling, for area lights and the environment.
   - **Visualizations**: normals, albedo, ambient occlusion, depth, heatmap (traversal cost), Phong and primitives.
-- **Materials**: diffuse, diffuse transmission, dielectric, rough dielectric, thin dielectric, mirror, conductor, rough conductor, plastic, rough plastic, microfacet and null, plus the `twosided` and `mask` wrappers. Rough materials use GGX or Beckmann.
+- **Materials**: diffuse, diffuse transmission, dielectric, rough dielectric, thin dielectric, mirror, conductor, rough conductor, plastic, rough plastic, Disney principled, microfacet and null, plus the `twosided` and `mask` wrappers. Rough materials use GGX or Beckmann.
 - **Textures**: bitmap (PNG, JPG, EXR, HDR) and checkerboard textures, with sRGB to linear conversion. Textures can drive reflectance, transmittance, roughness and mask opacity. Normal maps and bump maps on any material.
 - **Lights**: area lights on any mesh, with constant or textured radiance, point and spot lights, the constant sky, and environment maps importance-sampled over their pixels.
 - **Camera**: perspective camera with thin-lens depth of field and anti-aliasing.
@@ -82,18 +86,22 @@ futaba scene.xml -o out.exr --spp 1024 --depth -1 --integrator path
 - [x] Path tracing with Russian roulette
 - [x] Next event estimation with MIS
 - [x] Volumetric path tracing (homogeneous media, Henyey–Greenstein phase function)
-- [x] Environment maps with importance sampling
+- [x] Heterogeneous media (NanoVDB grids, blackbody emission)
 - [x] Point and spot lights, textured area lights
-- [x] Thin-lens depth of field
-- [x] Image textures, normal and bump mapping
+- [x] Environment maps with importance sampling
+- [x] Light BVH for scenes with many lights
 - [x] Rough conductor, dielectric and plastic BSDFs (GGX and Beckmann)
+- [x] Diffuse transmission and stochastic opacity masks
+- [x] Disney principled BSDF
+- [x] Image textures, normal and bump mapping
+- [x] Thin-lens depth of field
 - [x] Instancing
 - [x] OptiX AI denoising with guide buffers
-- [x] Heterogeneous media (NanoVDB grids, blackbody emission)
-- [x] Diffuse transmission and stochastic opacity masks
-- [ ] Path guiding (practical path guiding)
 - [ ] Directional lights
-- [ ] Disney principled BSDF
+- [ ] Lens distortion
+- [ ] Chromatic aberration
+- [ ] ReSTIR for direct lighting
+- [ ] Path guiding (practical path guiding)
 - [ ] Bidirectional path tracing
 - [ ] Spectral rendering
 

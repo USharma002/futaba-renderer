@@ -93,6 +93,22 @@ The settings window. Edits RenderSettings in place and reports actions through c
 
     - **Parameter** `maxAperture, minFocusDistance, maxFocusDistance` (float)
 
+## *class* futaba::**MaterialPanel** <span class="src">gui/material_panel.h</span> { #api-MaterialPanel .api data-toc-label="MaterialPanel" }
+
+The [material window](../rendering/viewer.md#material-panel): the parameters of one material, grouped into sections.
+
+**MaterialPanel**(screen)
+:   - **Parameter** `screen` (nanogui::Screen\*)
+
+**show**(material, onChange)
+:   Open the window for a copy of the material.
+
+    - **Parameter** `material` ([Material](bsdf.md#api-Material))
+    - **Parameter** `onChange` (std::function): Receives the edited material each time a parameter moves
+
+**hide**()
+:   Close the window.
+
 ## **futaba::drawAxisGizmo**(vg, camera, windowWidth) <span class="src">gui/axis_gizmo.h</span> { #api-drawAxisGizmo .api data-toc-label="drawAxisGizmo" }
 
 Draws the world axes as seen from the camera in the top-right corner.

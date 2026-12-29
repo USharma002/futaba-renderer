@@ -61,9 +61,10 @@ Offline renders use vertex normals and treat unlimited depth as 1024 bounces wit
 | Shift | Move faster |
 | Ctrl | Move slower |
 | Mouse drag | Look around |
+| Ctrl + click | Edit the object's material in the [material panel](rendering/viewer.md#material-panel) |
 | Scroll | Zoom (field of view 5°–120°) |
 
-The settings panel loads scenes, saves EXR, and sets the integrator, depths, NEE, antialiasing, vertex normals and camera. Its Render Settings dialog sets tone mapping, the [denoiser](rendering/denoiser.md) and accumulation.
+The settings panel loads scenes, saves EXR, and sets the integrator, depths, NEE, antialiasing, vertex normals and camera. Its Render Settings dialog sets tone mapping, the [light sampler](lightsamplers/index.md), the [denoiser](rendering/denoiser.md) and accumulation.
 
 ## Architecture
 

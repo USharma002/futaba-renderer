@@ -31,7 +31,7 @@
 
 | Feature | Description |
 |---|---|
-| [BSDFs](../bsdfs/index.md) | Common BSDF interface, materials, microfacet distributions, twosided; one page per model: diffuse, diffuse transmission, mirror, smooth and rough conductors, plastics and dielectrics, thin dielectric, Nori microfacet, null, mask |
+| [BSDFs](../bsdfs/index.md) | Common BSDF interface, materials, microfacet distributions, twosided; one page per model: diffuse, diffuse transmission, mirror, smooth and rough conductors, plastics and dielectrics, thin dielectric, Disney principled, Nori microfacet, null, mask |
 | [Textures](textures.md) | Bitmap and checkerboard textures with wrapping and filtering; textured reflectance, transmittance, roughness and opacity |
 | [Normal map](normalmap.md) | Shading normal from a texture |
 | [Bump map](bumpmap.md) | Shading normal from a height texture |

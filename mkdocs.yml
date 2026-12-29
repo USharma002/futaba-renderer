@@ -95,6 +95,7 @@ nav:
         - Dielectric: bsdfs/dielectric.md
         - Rough dielectric: bsdfs/roughdielectric.md
         - Thin dielectric: bsdfs/thindielectric.md
+        - Disney principled: bsdfs/principled.md
         - Microfacet (Nori): bsdfs/microfacet.md
         - Null: bsdfs/null.md
         - Mask: bsdfs/mask.md

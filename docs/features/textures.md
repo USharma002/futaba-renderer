@@ -6,6 +6,7 @@ A texture is a bitmap (PNG, JPG, BMP, TGA, HDR, EXR) or a procedural checkerboar
 
 - a BSDF's diffuse reflectance, specular reflectance or transmittance,
 - its roughness `alpha`, read raw,
+- the `roughness` and `metallic` of a [principled](../bsdfs/principled.md) material, read raw from the red channel,
 - the opacity of a [mask](../bsdfs/mask.md).
 
 ## Lookup

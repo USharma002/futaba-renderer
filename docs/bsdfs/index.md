@@ -44,6 +44,7 @@ Each model has its own page with its equations, parameters and a comparison with
 | [Dielectric](dielectric.md) | `dielectric` | Delta | Smooth glass: reflection or refraction |
 | [Rough dielectric](roughdielectric.md) | `roughdielectric` | Glossy | Microfacet glass (Walter et al. 2007) |
 | [Thin dielectric](thindielectric.md) | `thindielectric` | Delta | Thin sheet: reflection or straight transmission |
+| [Disney principled](principled.md) | `principled` | Diffuse + glossy | Diffuse, metal, clearcoat, sheen and glass in one material (Burley 2012, 2015) |
 | [Microfacet (Nori)](microfacet.md) | `microfacet` | Diffuse + glossy | Nori's diffuse plus Beckmann model |
 | [Null](null.md) | `null` | Delta | Invisible boundary, for media |
 | [Mask](mask.md) | `mask` | — | Wrapper: the ray passes through with probability 1 − opacity |
