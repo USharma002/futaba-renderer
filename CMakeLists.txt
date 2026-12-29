@@ -49,6 +49,7 @@ add_executable(futaba
 
     src/parser/scene_loader.cpp
     src/parser/scene_parser.cpp
+    src/parser/scene_parser_gltf.cpp
     src/parser/scene_parser_media.cpp
     src/parser/scene_parser_shapes.cpp
     src/parser/scene_parser_textures.cpp
@@ -56,6 +57,7 @@ add_executable(futaba
     src/scene/scene_upload.cpp
     src/parser/obj_loader.cpp
     src/parser/ply_loader.cpp
+    src/parser/gltf_loader.cpp
     src/parser/image_loader.cpp
     src/parser/nvdb_loader.cpp
     src/medium/blackbody.cpp
@@ -95,6 +97,7 @@ target_include_directories(futaba PRIVATE
 
     ext/pugixml/src
     ext/tinyexr
+    ext/cgltf
     ext/nanovdb
     ext/nanogui/include
     ext/nanogui/ext/glfw/include

@@ -189,6 +189,10 @@ figure.diagram svg { display: block; width: 100%; max-width: 640px; height: auto
 .dg .warn { stroke: var(--warn); stroke-width: 2; fill: none; }
 .dg .thin { stroke: var(--line); stroke-width: 1; fill: none; }
 .dg .dash { stroke-dasharray: 5 4; }
+.dg.tex text { font: 17px KaTeX_Main, "Times New Roman", serif; }
+.dg.tex .var { font: italic 19px KaTeX_Math, "Times New Roman", serif; }
+.dg.tex .sub { font-size: 13px; }
+.dg.tex .weight { fill: var(--accent); }
 
 /* search results: a short preview in the interface font */
 .md-search-result .md-typeset { font: 13px/1.5 Verdana, "Segoe UI", sans-serif; }

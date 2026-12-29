@@ -8,18 +8,6 @@
 
 namespace futaba {
 
-static Color3f meanColor(const Image& image) {
-    double sum[3] = { 0.0, 0.0, 0.0 };
-    for (uint32_t texel : image.texels) {
-        const Color3f color = decodeTexel(texel, image.format);
-        sum[0] += color.x;
-        sum[1] += color.y;
-        sum[2] += color.z;
-    }
-    const double n = (double)std::max<size_t>(image.texels.size(), 1);
-    return Color3f((float)(sum[0] / n), (float)(sum[1] / n), (float)(sum[2] / n));
-}
-
 static bool isGrey(const Image& image) {
     return std::all_of(image.texels.begin(), image.texels.end(), [](uint32_t texel) {
         const uint32_t red = texel & 255u;

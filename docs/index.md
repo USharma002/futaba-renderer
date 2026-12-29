@@ -106,7 +106,7 @@ The settings panel loads scenes, saves EXR, and sets the integrator, depths, NEE
 - **Directions.** \(\omega_o\) (`wo`) points from the surface towards the camera side of the path, \(\omega_i\) (`wi`) towards the light side; both point away from the surface.
 - **Local frame.** BSDF models work in the shading frame, where the normal is \(+z\) and \(\cos\theta = w_z\).
 - **Points and vectors** are distinct types: point − point = vector, point + vector = point.
-- **Texture coordinates** follow Mitsuba: uv (0, 0) is the top-left corner of an image. OBJ files store v upwards, so the OBJ loader flips it; PLY files and built-in shapes are used as they are.
+- **Texture coordinates** follow Mitsuba: uv (0, 0) is the top-left corner of an image. OBJ files store v upwards, so the OBJ loader flips it; PLY and glTF files and built-in shapes are used as they are.
 - **Colour** is linear RGB (`Color3f`, the same type as `Vector3f`).
 - **Dispatch by type.** There are no virtual functions on the GPU; a `type` field and a `switch` select the model. `BSDF`, `PhaseFunction` and `Medium` create the model inside each call; `Emitter` stores it in a union.
 

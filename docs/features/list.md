@@ -17,7 +17,7 @@
 
 | Feature | Description |
 |---|---|
-| [Scene loading](scene-loading.md) | Nori and Mitsuba 3 XML; OBJ, PLY and built-in shapes |
+| [Scene loading](scene-loading.md) | Nori and Mitsuba 3 XML; OBJ, PLY, glTF and built-in shapes |
 | [GPU scene and ray tracing](gpu-scene.md) | Scene in device memory, instancing, two-level OptiX ray tracing of triangle meshes |
 | [BVH](bvh.md) | Software two-level BVH with a binned SAH build, for the heatmap |
 

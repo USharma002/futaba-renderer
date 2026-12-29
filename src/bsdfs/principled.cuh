@@ -29,10 +29,10 @@ struct Principled {
     float   clearcoatGloss;
     float   eta;
 
-    HD Principled(const Color3f& baseColor, float metallic, float roughness, const Material& m)
-        : baseColor(baseColor), metallic(metallic), roughness(roughness), anisotropic(m.anisotropic),
-          specTint(m.specTint), specTrans(m.specTrans), sheen(m.sheen), sheenTint(m.sheenTint),
-          subsurface(m.flatness), clearcoat(m.clearcoat), clearcoatGloss(m.clearcoatGloss), eta(m.intIOR / m.extIOR) {}
+    HD Principled(const Color3f& baseColor, const PrincipledParams& p, float eta)
+        : baseColor(baseColor), metallic(p.metallic), roughness(p.roughness), anisotropic(p.anisotropic),
+          specTint(p.specTint), specTrans(p.specTrans), sheen(p.sheen), sheenTint(p.sheenTint),
+          subsurface(p.flatness), clearcoat(p.clearcoat), clearcoatGloss(p.clearcoatGloss), eta(eta) {}
 
     HD MicrofacetDistribution getMetalDistribution() const {
         float aspect = sqrt(1 - 0.9f * anisotropic);

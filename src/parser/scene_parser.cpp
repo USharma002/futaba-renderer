@@ -38,6 +38,8 @@ void SceneParser::parseTopLevel(const pugi::xml_node& node) {
         return;
     } else if (tag == "shape" && type == "instance") {
         parseInstance(node);
+    } else if (tag == "shape" && type == "gltf") {
+        parseGLTF(node);
     } else if (tag == "shape" || tag == "mesh") {
         ShapeDef shape;
         if (parseShape(node, false, shape))
@@ -162,19 +164,44 @@ void SceneParser::setBsdfTexture(Material& m, const std::string& bsdfType, const
         m.alphaTex = parseTexture(node, true);
         if (m.alphaTex >= 0)
             m.alphaU = m.alphaV = m_out.textures[m.alphaTex].mean.x;
-    } else if (name == "metallic" && m.type == BSDF_ID_PRINCIPLED) {
-        m.metallicTex = parseTexture(node, true);
-        if (m.metallicTex >= 0)
-            m.metallic = m_out.textures[m.metallicTex].mean.x;
-    } else if (name == "roughness" && m.type == BSDF_ID_PRINCIPLED) {
-        m.roughnessTex = parseTexture(node, true);
-        if (m.roughnessTex >= 0)
-            m.roughness = m_out.textures[m.roughnessTex].mean.x;
     } else if (name == "normalmap") {
         m.normalTex = parseTexture(node, true);
-    } else {
+    } else if (m.type != BSDF_ID_PRINCIPLED || !setPrincipledTexture(m, name, node)) {
         warn("Texture '" + name + "' on BSDF '" + bsdfType + "' is not supported, ignored.");
     }
+}
+
+// Returns false if the principled BSDF has no texture of that name
+bool SceneParser::setPrincipledTexture(Material& m, const std::string& name, const pugi::xml_node& node) {
+    if (name == "metallic")
+        setFloatTexture(m.metallicTex, m.metallic, node);
+    else if (name == "roughness")
+        setFloatTexture(m.roughnessTex, m.roughness, node);
+    else if (name == "anisotropic")
+        setFloatTexture(m.anisotropicTex, m.anisotropic, node);
+    else if (name == "spec_tint")
+        setFloatTexture(m.specTintTex, m.specTint, node);
+    else if (name == "spec_trans")
+        setFloatTexture(m.specTransTex, m.specTrans, node);
+    else if (name == "sheen")
+        setFloatTexture(m.sheenTex, m.sheen, node);
+    else if (name == "sheen_tint")
+        setFloatTexture(m.sheenTintTex, m.sheenTint, node);
+    else if (name == "flatness")
+        setFloatTexture(m.flatnessTex, m.flatness, node);
+    else if (name == "clearcoat")
+        setFloatTexture(m.clearcoatTex, m.clearcoat, node);
+    else if (name == "clearcoat_gloss")
+        setFloatTexture(m.clearcoatGlossTex, m.clearcoatGloss, node);
+    else
+        return false;
+    return true;
+}
+
+void SceneParser::setFloatTexture(int& textureId, float& value, const pugi::xml_node& node) {
+    textureId = parseTexture(node, true);
+    if (textureId >= 0)
+        value = m_out.textures[textureId].mean.x;
 }
 
 // Emitters

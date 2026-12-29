@@ -128,6 +128,25 @@ struct Scene {
         return m.specularTex >= 0 ? texture(m.specularTex, si.uv) : m.specularReflectance;
     }
 
+    HD float textureOrValue(int textureId, float value, const Point2f& uv) const {
+        return textureId >= 0 ? texture(textureId, uv).x : value;
+    }
+
+    HD PrincipledParams principledParams(const Material& m, const Point2f& uv) const {
+        PrincipledParams p;
+        p.metallic       = textureOrValue(m.metallicTex, m.metallic, uv);
+        p.roughness      = textureOrValue(m.roughnessTex, m.roughness, uv);
+        p.anisotropic    = textureOrValue(m.anisotropicTex, m.anisotropic, uv);
+        p.specTint       = textureOrValue(m.specTintTex, m.specTint, uv);
+        p.specTrans      = textureOrValue(m.specTransTex, m.specTrans, uv);
+        p.sheen          = textureOrValue(m.sheenTex, m.sheen, uv);
+        p.sheenTint      = textureOrValue(m.sheenTintTex, m.sheenTint, uv);
+        p.flatness       = textureOrValue(m.flatnessTex, m.flatness, uv);
+        p.clearcoat      = textureOrValue(m.clearcoatTex, m.clearcoat, uv);
+        p.clearcoatGloss = textureOrValue(m.clearcoatGlossTex, m.clearcoatGloss, uv);
+        return p;
+    }
+
     // The BSDF at si: the hit's material with its textures looked up.
     // BSDF types without a model yet are built as diffuse.
     HD BSDF bsdf(const SurfaceInteraction& si) const {
@@ -150,8 +169,8 @@ struct Scene {
         b.specularTransmittance = m.transmissionTex >= 0 ? texture(m.transmissionTex, si.uv) : m.specularTransmittance;
         b.alphaU = m.alphaTex >= 0 ? texture(m.alphaTex, si.uv).x : m.alphaU;
         b.alphaV = m.alphaTex >= 0 ? b.alphaU : m.alphaV;
-        b.metallic  = m.metallicTex >= 0 ? texture(m.metallicTex, si.uv).x : m.metallic;
-        b.roughness = m.roughnessTex >= 0 ? texture(m.roughnessTex, si.uv).x : m.roughness;
+        if (m.type == BSDF_ID_PRINCIPLED)
+            b.principledParams = principledParams(m, si.uv);
 
         // With equal IORs refraction goes straight through, which the rough model cannot sample
         if (m.type == BSDF_ID_ROUGH_DIELECTRIC && m.intIOR == m.extIOR)

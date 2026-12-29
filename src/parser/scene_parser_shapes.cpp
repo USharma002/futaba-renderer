@@ -213,6 +213,10 @@ const std::vector<SceneParser::ShapeDef>* SceneParser::parseShapeGroup(const std
             warn("Nested shapegroups and instances are not supported, skipped.");
             continue;
         }
+        if (type == "gltf") {
+            addGLTFToGroup(child, shapes);
+            continue;
+        }
         ShapeDef shape;
         if (parseShape(child, true, shape))
             shapes.push_back(shape);

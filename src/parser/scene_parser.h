@@ -43,6 +43,13 @@ private:
         Matrix4f toWorld;
     };
 
+    // One mesh of a glTF file. Every placement of a glowing one gets its own copy of emitter.
+    struct GLTFShape {
+        ShapeDef shape;
+        bool isEmissive;
+        Emitter emitter;
+    };
+
     std::filesystem::path m_baseDir;
     LoadedScene& m_out;
 
@@ -58,6 +65,7 @@ private:
     std::unordered_map<std::string, int> m_mediumIds;                      // by id
     std::unordered_map<std::string, int> m_meshIds;                        // by file and the options that change it
     std::unordered_map<std::string, std::vector<ShapeDef>> m_shapeGroups;  // by id
+    std::unordered_map<std::string, std::vector<GLTFShape>> m_gltfShapes;  // by file
 
     void warn(const std::string& message) { m_out.warnings.push_back(message); }
 
@@ -72,6 +80,8 @@ private:
 
     Material parseBsdf(const pugi::xml_node& node, int depth = 0);
     void setBsdfTexture(Material& m, const std::string& bsdfType, const pugi::xml_node& node);
+    bool setPrincipledTexture(Material& m, const std::string& name, const pugi::xml_node& node);
+    void setFloatTexture(int& textureId, float& value, const pugi::xml_node& node);
 
     int parseEmitter(const pugi::xml_node& node);
 
@@ -86,6 +96,10 @@ private:
     void addInstance(const ShapeDef& shape, const Matrix4f& parentToWorld);
     const std::vector<ShapeDef>* parseShapeGroup(const std::string& id);
     void parseInstance(const pugi::xml_node& node);
+
+    const std::vector<GLTFShape>& gltfShapes(const pugi::xml_node& node);
+    void parseGLTF(const pugi::xml_node& node);
+    void addGLTFToGroup(const pugi::xml_node& node, std::vector<ShapeDef>& group);
 
     void parseCamera(const pugi::xml_node& node);
     void parseSampler(const pugi::xml_node& node);

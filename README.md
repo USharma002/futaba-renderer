@@ -54,6 +54,7 @@ Futaba is a learning-oriented, physically based renderer written in **C++ and CU
 - **Scene loading**:
   - Mitsuba 3 XML, with loading based on the Nori renderer.
   - Nested `<transform>` blocks, OBJ and PLY meshes, and the built-in `rectangle`, `cube`, `sphere`, `disk` and `cylinder`.
+  - glTF models (`.gltf` and `.glb`) with their PBR materials.
   - Instancing with `shapegroup` and `instance`. Each mesh is stored once and placed by any number of instances.
 - **Integrators**:
   - **Path tracing** with Russian roulette.
@@ -200,6 +201,7 @@ mkdocs serve
 - [Mitsuba 3](https://www.mitsuba-renderer.org/), the scene format reference, and the Nori educational renderer.
 - [NVIDIA OptiX](https://developer.nvidia.com/rtx/ray-tracing/optix).
 - [TinyEXR](https://github.com/syoyo/tinyexr) for EXR input and output.
+- [cgltf](https://github.com/jkuhlmann/cgltf) for reading glTF files.
 - [NanoGUI](https://github.com/wjakob/nanogui) for the viewer.
 
 ## License

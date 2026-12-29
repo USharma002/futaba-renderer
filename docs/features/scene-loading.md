@@ -98,13 +98,40 @@ Vertices and faces are stored in shared arrays:
 | Type | Parameters |
 |---|---|
 | `obj`, `ply` | `filename` |
+| `gltf` | `filename` of a `.gltf` or `.glb`, see [glTF](#gltf) |
 | `rectangle`, `cube`, `disk` | |
 | `sphere` | `center`, `radius` |
 | `cylinder` | `p0`, `p1`, `radius` |
 | `shapegroup` | An `id`, and the shapes inside |
 | `instance` | A `<ref>` to a group, `to_world` |
 
-All shapes accept `to_world` (or `toWorld`), `flip_normals` and `face_normals`. Their children are a `<bsdf>` or `<ref>`, and an `<emitter type="area">`.
+All shapes accept `to_world` (or `toWorld`). Except for `gltf`, they also accept `flip_normals` and `face_normals`, and their children are a `<bsdf>` or `<ref>`, and an `<emitter type="area">`.
+
+### glTF
+
+```xml
+<shape type="gltf">
+    <string name="filename" value="model.glb"/>
+    <transform name="to_world">
+        <scale value="2"/>
+    </transform>
+</shape>
+```
+
+This loads every mesh of the file's scene with its own material. The camera, sky and integrator still come from the XML. It can also be used inside a `shapegroup`.
+
+| glTF | Futaba |
+|---|---|
+| Nodes | Instances; a mesh used by several nodes is stored once |
+| Base colour, metallic, roughness | [Disney principled](../bsdfs/principled.md), with the packed map split into its channels |
+| Normal texture | [Normal map](normalmap.md) |
+| Alpha mask and blend | [Opacity mask](../bsdfs/mask.md) |
+| Emission | Area lights |
+| `KHR_materials_transmission`, `KHR_materials_ior` | `spec_trans` and `eta`, always as solid glass |
+| `KHR_materials_clearcoat` | `clearcoat` and `clearcoat_gloss` |
+| `KHR_texture_transform` | The texture's uv transform |
+
+Animation, skinning, vertex colours, lights, cameras, a second uv set and stored tangents are not read. Files that need Draco, meshopt or KTX2 compression are refused.
 
 ### Emitters
 
@@ -169,6 +196,7 @@ A `<medium>` stands at the top level with an `id`, or in a shape as `interior` o
 - `src/parser/scene_parser_shapes.cpp`
 - `src/parser/scene_parser_textures.cpp`
 - `src/parser/scene_parser_media.cpp`
+- `src/parser/scene_parser_gltf.cpp`
 - `src/parser/text_reader.h`
 - `src/parser/xml_reader.*`
 - `src/scene/scene_upload.cpp`
@@ -178,11 +206,12 @@ A `<medium>` stands at the top level with an `id`, or in a shape as `interior` o
 - `src/parser/shape_builders.h`
 - `src/parser/obj_loader.*`
 - `src/parser/ply_loader.*`
+- `src/parser/gltf_loader.*`
 - `src/parser/image_loader.*`
 - `src/parser/nvdb_loader.*`
 
 ## API
 
-[`loadScene`](../api/scene-loading.md#api-loadScene), [`printSceneInfo`](../api/scene-loading.md#api-printSceneInfo), [`LoadedScene`](../api/scene-loading.md#api-LoadedScene), [`PropertyList`](../api/scene-loading.md#api-PropertyList), [`makeMaterial`](../api/scene-loading.md#api-makeMaterial), [`makeEmitter`](../api/scene-loading.md#api-makeEmitter), [`makeBuiltinShape`](../api/scene-loading.md#api-makeBuiltinShape), [`flipNormals`](../api/scene-loading.md#api-flipNormals), [`loadOBJ`](../api/scene-loading.md#api-loadOBJ), [`loadPLY`](../api/scene-loading.md#api-loadPLY), [`OBJMesh`](../api/scene-loading.md#api-OBJMesh), [`loadImage`](../api/scene-loading.md#api-loadImage).
+[`loadScene`](../api/scene-loading.md#api-loadScene), [`printSceneInfo`](../api/scene-loading.md#api-printSceneInfo), [`LoadedScene`](../api/scene-loading.md#api-LoadedScene), [`PropertyList`](../api/scene-loading.md#api-PropertyList), [`makeMaterial`](../api/scene-loading.md#api-makeMaterial), [`makeEmitter`](../api/scene-loading.md#api-makeEmitter), [`makeBuiltinShape`](../api/scene-loading.md#api-makeBuiltinShape), [`flipNormals`](../api/scene-loading.md#api-flipNormals), [`loadOBJ`](../api/scene-loading.md#api-loadOBJ), [`loadPLY`](../api/scene-loading.md#api-loadPLY), [`loadGLTF`](../api/scene-loading.md#api-loadGLTF), [`OBJMesh`](../api/scene-loading.md#api-OBJMesh), [`loadImage`](../api/scene-loading.md#api-loadImage).
 
 All entries: [Scene loading API](../api/scene-loading.md).

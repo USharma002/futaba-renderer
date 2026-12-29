@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <stdexcept>
 #include <stb_image.h>
 #include <tinyexr.h>
@@ -11,7 +12,7 @@
 namespace futaba {
 
 // Shared-exponent encoding of GL_EXT_texture_shared_exponent
-static uint32_t encodeRGB9E5(float r, float g, float b) {
+uint32_t encodeRGB9E5(float r, float g, float b) {
     const float maxValue = 65408.f;
     auto clampc = [&](float c) { return std::isfinite(c) ? std::min(std::max(c, 0.f), maxValue) : 0.f; };
     r = clampc(r); g = clampc(g); b = clampc(b);
@@ -98,6 +99,32 @@ Image loadImage(const std::string& path) {
     if (extension == "hdr")
         return loadHDR(path);
     return loadRGB8(path);
+}
+
+Image loadImageFromMemory(const std::vector<unsigned char>& file) {
+    Image image;
+    image.format = TexelFormat::SRGB8;
+
+    unsigned char* data = stbi_load_from_memory(file.data(), (int)file.size(), &image.width, &image.height, nullptr, 4);
+    if (!data)
+        throw std::runtime_error(std::string("Cannot decode an image: ") + stbi_failure_reason());
+
+    image.texels.resize((size_t)image.width * image.height);
+    std::memcpy(image.texels.data(), data, image.texels.size() * sizeof(uint32_t));
+    stbi_image_free(data);
+    return image;
+}
+
+Color3f meanColor(const Image& image) {
+    double sum[3] = { 0.0, 0.0, 0.0 };
+    for (uint32_t texel : image.texels) {
+        const Color3f color = decodeTexel(texel, image.format);
+        sum[0] += color.x;
+        sum[1] += color.y;
+        sum[2] += color.z;
+    }
+    const double n = (double)std::max<size_t>(image.texels.size(), 1);
+    return Color3f((float)(sum[0] / n), (float)(sum[1] / n), (float)(sum[2] / n));
 }
 
 } // namespace futaba

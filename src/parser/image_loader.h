@@ -18,4 +18,10 @@ struct Image {
 // PNG, JPG, BMP and TGA as SRGB8, HDR and EXR as RGB9E5. Throws on failure.
 Image loadImage(const std::string& path);
 
+// The contents of a PNG or JPG file as SRGB8, with alpha in bits 24-31. Throws on failure.
+Image loadImageFromMemory(const std::vector<unsigned char>& file);
+
+uint32_t encodeRGB9E5(float r, float g, float b);
+Color3f meanColor(const Image& image);
+
 } // namespace futaba

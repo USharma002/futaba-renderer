@@ -164,8 +164,8 @@ Parameters of every BSDF type in one record, referenced by MeshInstance::materia
 *field* **metallic, roughness, anisotropic, specTint, specTrans, sheen, sheenTint, flatness, clearcoat, clearcoatGloss** : float
 :   [Disney principled](../bsdfs/principled.md) parameters; the base colour is albedo and `eta` is intIOR
 
-*field* **metallicTex, roughnessTex** : int
-:   Texture ids of the principled metallic and roughness, or −1
+*field* **metallicTex, roughnessTex, anisotropicTex, specTintTex, specTransTex, sheenTex, sheenTintTex, flatnessTex, clearcoatTex, clearcoatGlossTex** : int
+:   Texture ids of the principled parameters, or −1
 
 *field* **bumpScale** : float
 :   

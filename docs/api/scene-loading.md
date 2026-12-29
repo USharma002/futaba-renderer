@@ -172,6 +172,14 @@ Linear sRGB colour of a blackbody normalised to 1 at its peak, as in pbrt-v4's B
 - **Parameter** `path` (std::string)
 - **Returns** → [OBJMesh](#api-OBJMesh): Mesh from an ASCII or binary little-endian PLY
 
+## **futaba::loadGLTF**(path, out) → GLTFScene <span class="src">parser/gltf_loader.h</span> { #api-loadGLTF .api data-toc-label="loadGLTF" }
+
+Reads a [glTF](../features/scene-loading.md#gltf) file and appends its textures and warnings to `out`. Throws on failure.
+
+- **Parameter** `path` (std::string): A .gltf or .glb file
+- **Parameter** `out` ([LoadedScene](#api-LoadedScene)&)
+- **Returns** → GLTFScene: The meshes, the materials, and the parts that place a mesh with a material
+
 ## *struct* futaba::**OBJMesh** <span class="src">parser/obj_loader.h</span> { #api-OBJMesh .api data-toc-label="OBJMesh" }
 
 Indexed triangle mesh as read from a file.

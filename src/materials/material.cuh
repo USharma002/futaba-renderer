@@ -27,6 +27,19 @@ enum MicrofacetType {
 
 #define ROUGH_TRANSMITTANCE_RES 64
 
+struct PrincipledParams {
+    float metallic       = 0.f;
+    float roughness      = 0.5f;
+    float anisotropic    = 0.f;
+    float specTint       = 0.f;
+    float specTrans      = 0.f;
+    float sheen          = 0.f;
+    float sheenTint      = 0.5f;
+    float flatness       = 0.f;
+    float clearcoat      = 0.f;
+    float clearcoatGloss = 0.f;
+};
+
 struct Material {
     BSDFType type = BSDF_ID_DIFFUSE;
 
@@ -83,6 +96,14 @@ struct Material {
     int      alphaTex        = -1;   // isotropic alpha, replaces alphaU and alphaV
     int      metallicTex     = -1;   // principled
     int      roughnessTex    = -1;   // principled
+    int      anisotropicTex    = -1;
+    int      specTintTex       = -1;
+    int      specTransTex      = -1;
+    int      sheenTex          = -1;
+    int      sheenTintTex      = -1;
+    int      flatnessTex       = -1;
+    int      clearcoatTex      = -1;
+    int      clearcoatGlossTex = -1;
 
     // mask: probability that a ray stops at the surface
     float    opacity    = 1.f;
