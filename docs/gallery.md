@@ -28,7 +28,7 @@
 
 <figure>
   <a href="images/pleiades-watchtower.png"><img src="images/pleiades-watchtower.png" width="2560" height="1280" loading="lazy" alt="The Pleiades Watchtower silhouetted between two tall horned pillars at night, under a spiral of moonlit cloud with the Pleiades showing through a gap"/></a>
-  <figcaption>Pleiades Watchtower · Re:Zero, Tappei Nagatsuki · Horizon clouds from the <a href="https://disneyanimation.com/resources/clouds/">Disney cloud</a>, © 2017 Disney Enterprises, Inc. (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>)</figcaption>
+  <figcaption>Pleiades Watchtower · Re:Zero, Tappei Nagatsuki · Tower adapted from <a href="https://sketchfab.com/3d-models/pleiades-watchtower-be500f53962f4251b775711537fab7ef">Pleiades Watchtower</a> by <a href="https://sketchfab.com/thebigjeff101">Otto</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Horizon clouds from the <a href="https://disneyanimation.com/resources/clouds/">Disney cloud</a>, © 2017 Disney Enterprises, Inc. (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>)</figcaption>
 </figure>
 
 <figure>
