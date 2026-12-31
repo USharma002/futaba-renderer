@@ -192,7 +192,7 @@ void LoadedScene::upload(Scene& scene) const {
     uploadEmitterDistribution(*this, gpuEmitters, scene);
     uploadEnvmapDistribution(*this, scene);
 
-    // uploadBVH(*this, scene);
+    uploadBVH(*this, scene);
     uploadLightBVH(*this, scene);
 }
 
