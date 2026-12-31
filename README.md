@@ -206,4 +206,4 @@ mkdocs serve
 
 ## License
 
-This project is created for educational purposes.
+The code is released under the [MIT License](LICENSE). Third-party libraries in `ext/`, and the models and scenes shown in the renders, keep their own licenses.
