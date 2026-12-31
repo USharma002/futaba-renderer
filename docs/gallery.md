@@ -27,6 +27,11 @@
 </figure>
 
 <figure>
+  <a href="images/pleiades-watchtower.png"><img src="images/pleiades-watchtower.png" width="2560" height="1280" loading="lazy" alt="The Pleiades Watchtower silhouetted between two tall horned pillars at night, under a spiral of moonlit cloud with the Pleiades showing through a gap"/></a>
+  <figcaption>Pleiades Watchtower · Re:Zero, Tappei Nagatsuki · Horizon clouds from the <a href="https://disneyanimation.com/resources/clouds/">Disney cloud</a>, © 2017 Disney Enterprises, Inc. (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>)</figcaption>
+</figure>
+
+<figure>
   <a href="images/iceberg.png"><img src="images/iceberg.png" width="2134" height="1054" loading="lazy" alt="Three white sailing boats on teal water between sunlit icebergs"/></a>
   <figcaption>Icebergs · Subsurface scattering · Adapted from the <a href="https://www.blender.org/download/demo-files/">Blender 3.2 splash</a> by Oksana Dobrovolska (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)</figcaption>
 </figure>
